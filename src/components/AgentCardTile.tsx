@@ -34,7 +34,7 @@ export function AgentCardTile({ item }: AgentCardTileProps) {
                   className="inline-flex items-center gap-1 font-mono text-[11px] text-[#0A7C59]"
                 >
                   <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#0A7C59]" />
-                  Reachable{item.health?.latencyMs !== undefined ? ` · ${item.health.latencyMs} ms` : ""}
+                  Discovery reachable{item.health?.latencyMs !== undefined ? ` · ${item.health.latencyMs} ms` : ""}
                 </span>
               )}
               {discoveryStatus === "unreachable" && (

@@ -1,5 +1,3 @@
-import type { AgentCard, NormalizedInterface } from "./a2a-schema";
-
 export interface ConnectSnippet {
   id: "discovery" | "curl" | "typescript" | "python";
   label: string;
@@ -7,21 +5,44 @@ export interface ConnectSnippet {
   code: string;
 }
 
-export interface AuthHeaderHint {
-  name: string | null;
-  value?: string;
-  envVar?: string;
+export interface DeclaredInterface {
+  url: string | null;
+  protocolBinding: string | null;
+  protocolVersion: string | null;
+  tenant: string | null;
+}
+
+export interface PickedInterface extends DeclaredInterface {
+  url: string;
+  protocolBinding: string;
+  protocolVersion: string;
+  family: "1.0" | "0.3";
+}
+
+export interface AuthHeader {
+  name: string;
+  value: string;
+  envVar: string;
+}
+
+export interface ResolvedAuth {
+  status: "none" | "headers" | "unsupported" | "unspecified";
+  headers: AuthHeader[];
+}
+
+export type ConnectReason = "mcp" | "no_interface" | "auth_unsupported" | "credentials_need_https" | null;
+
+export interface ConnectResult {
+  snippets: ConnectSnippet[];
+  iface: PickedInterface | null;
+  auth: ResolvedAuth | null;
+  reason: ConnectReason;
 }
 
 export declare function shellQuote(value: unknown): string;
-export declare function describeAuthHeader(card: unknown): AuthHeaderHint | null;
-export declare function pickHttpInterface(card: unknown): NormalizedInterface | null;
-export declare function buildConnectSnippets(input: {
-  card: AgentCard | unknown;
-  cardUrl: string;
-  mcpUrl?: string;
-}): {
-  snippets: ConnectSnippet[];
-  iface: NormalizedInterface | null;
-  auth: AuthHeaderHint | null;
-};
+export declare function declaredInterfaces(card: unknown): DeclaredInterface[];
+export declare function pickHttpInterface(card: unknown): PickedInterface | null;
+export declare function resolveAuth(card: unknown): ResolvedAuth;
+export declare function endpointUrl(base: string, suffix: string): string;
+export declare function buildConnectSnippets(input: { card: unknown; cardUrl: string; mcpUrl?: string }): ConnectResult;
+export declare function connectNotice(result: ConnectResult): string;

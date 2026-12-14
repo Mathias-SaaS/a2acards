@@ -11,6 +11,8 @@ import type { AppTab } from "./components/Header";
 import { SubmitView } from "./components/SubmitView";
 import { ValidatorView } from "./components/ValidatorView";
 import { VALIDATOR_PRESETS } from "./lib/ui-helpers";
+import { clampPage, readDirectoryFilters, writeDirectoryFilters } from "./lib/directory-url.js";
+import type { DirectoryFilters } from "./lib/directory-url.js";
 import homeHtml from "./generated/home.html?raw";
 
 const registry = summaryData as RegistrySummaryIndex;
@@ -22,49 +24,7 @@ const TAB_PATHS: Record<AppTab, string> = {
   submit: "/submit/",
 };
 
-interface DirectoryFilters {
-  q: string;
-  category: "All" | RegistryCategory;
-  binding: string | null;
-  v1: boolean;
-  reachable: boolean;
-  streaming: boolean;
-  push: boolean;
-  signed: boolean;
-  page: number;
-}
-
-const FLAG_PARAMS = ["v1", "reachable", "streaming", "push", "signed"] as const;
-
-function readDirectoryFilters(params: URLSearchParams): DirectoryFilters {
-  const category = params.get("category");
-  const binding = params.get("binding");
-  const page = Number.parseInt(params.get("page") ?? "", 10);
-  return {
-    q: (params.get("q") ?? "").slice(0, 200),
-    category: REGISTRY_CATEGORIES.includes(category as RegistryCategory) ? (category as RegistryCategory) : "All",
-    binding: binding && (CORE_PROTOCOL_BINDINGS as readonly string[]).includes(binding) ? binding : null,
-    v1: params.get("v1") === "1",
-    reachable: params.get("reachable") === "1",
-    streaming: params.get("streaming") === "1",
-    push: params.get("push") === "1",
-    signed: params.get("signed") === "1",
-    page: Number.isFinite(page) && page > 1 ? page : 1,
-  };
-}
-
-function writeDirectoryFilters(params: URLSearchParams, filters: DirectoryFilters) {
-  const q = filters.q.trim();
-  if (q) params.set("q", q);
-  if (filters.category !== "All") params.set("category", filters.category);
-  if (filters.binding) params.set("binding", filters.binding);
-  for (const flag of FLAG_PARAMS) {
-    if (filters[flag]) params.set(flag, "1");
-  }
-  if (filters.page > 1) params.set("page", String(filters.page));
-}
-
-function readInitialState(): { tab: AppTab; cardSlug: string | null; filters: DirectoryFilters } {
+function readInitialState(): { tab: AppTab; cardSlug: string | null; filters: DirectoryFilters<RegistryCategory> } {
   const pathname = window.location.pathname.replace(/\/+$/, "");
   const params = new URLSearchParams(window.location.search);
   const rawTab = params.get("tab");
@@ -75,7 +35,14 @@ function readInitialState(): { tab: AppTab; cardSlug: string | null; filters: Di
   else if ((!pathname || pathname === "/index.html") && !cardSlug && rawTab !== "directory") {
     tab = "home";
   }
-  return { tab, cardSlug, filters: readDirectoryFilters(params) };
+  return {
+    tab,
+    cardSlug,
+    filters: readDirectoryFilters<RegistryCategory>(params, {
+      categories: REGISTRY_CATEGORIES as readonly RegistryCategory[],
+      bindings: CORE_PROTOCOL_BINDINGS,
+    }),
+  };
 }
 
 export function App() {
@@ -97,43 +64,6 @@ export function App() {
     return registry.entries.find((e) => e.slug === initial.cardSlug) ?? null;
   });
 
-  useEffect(() => {
-    const basePath = TAB_PATHS[activeTab];
-    const params = new URLSearchParams();
-    if (activeTab === "directory") {
-      writeDirectoryFilters(params, {
-        q: deferredSearch,
-        category: selectedCategory,
-        binding: selectedBinding,
-        v1: onlyV1Valid,
-        reachable: onlyReachable,
-        streaming: onlyStreaming,
-        push: onlyPush,
-        signed: onlySigned,
-        page,
-      });
-    }
-    if (selectedItem) {
-      params.set("card", selectedItem.slug);
-    }
-    const qs = params.toString();
-    const nextUrl = qs ? `${basePath}?${qs}` : basePath;
-    if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
-      window.history.replaceState(null, "", nextUrl);
-    }
-  }, [
-    activeTab,
-    selectedItem,
-    deferredSearch,
-    selectedCategory,
-    selectedBinding,
-    onlyV1Valid,
-    onlyReachable,
-    onlyStreaming,
-    onlyPush,
-    onlySigned,
-    page,
-  ]);
 
   // Go back to the first page when the filters change, but keep a page number
   // that came in with a shared link.
@@ -191,11 +121,49 @@ export function App() {
   }, [deferredSearch, selectedCategory, selectedBinding, onlyV1Valid, onlyReachable, onlyStreaming, onlyPush, onlySigned]);
 
   const totalPages = Math.max(1, Math.ceil(filteredEntries.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
+  const safePage = clampPage(page, totalPages);
   const pageEntries = useMemo(() => {
     const start = (safePage - 1) * PAGE_SIZE;
     return filteredEntries.slice(start, start + PAGE_SIZE);
   }, [filteredEntries, safePage]);
+
+  useEffect(() => {
+    const basePath = TAB_PATHS[activeTab];
+    const params = new URLSearchParams();
+    if (activeTab === "directory") {
+      writeDirectoryFilters(params, {
+        q: deferredSearch,
+        category: selectedCategory,
+        binding: selectedBinding,
+        v1: onlyV1Valid,
+        reachable: onlyReachable,
+        streaming: onlyStreaming,
+        push: onlyPush,
+        signed: onlySigned,
+        page: safePage,
+      });
+    }
+    if (selectedItem) {
+      params.set("card", selectedItem.slug);
+    }
+    const qs = params.toString();
+    const nextUrl = qs ? `${basePath}?${qs}` : basePath;
+    if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
+      window.history.replaceState(null, "", nextUrl);
+    }
+  }, [
+    activeTab,
+    selectedItem,
+    deferredSearch,
+    selectedCategory,
+    selectedBinding,
+    onlyV1Valid,
+    onlyReachable,
+    onlyStreaming,
+    onlyPush,
+    onlySigned,
+    safePage,
+  ]);
 
   const hasActiveFilters =
     searchQuery.trim().length > 0 ||
@@ -347,7 +315,7 @@ export function App() {
                     }`}
                   >
                     <Globe className="h-3.5 w-3.5" />
-                    <span>Reachable</span>
+                    <span>Discovery reachable</span>
                   </button>
 
                   <span className="mx-0.5 h-4 w-px bg-[#DCE1E8]" />
@@ -463,7 +431,7 @@ export function App() {
                         type="button"
                         disabled={safePage <= 1}
                         onClick={() => {
-                          setPage((p) => Math.max(1, p - 1));
+                          setPage(clampPage(safePage - 1, totalPages));
                           window.scrollTo({ top: 0, behavior: "smooth" });
                         }}
                         className="inline-flex h-8 items-center gap-1 rounded-md border border-[#D0D5DD] bg-white px-2.5 font-medium text-[#111418] hover:border-[#98A2B3] disabled:opacity-40"
@@ -475,7 +443,7 @@ export function App() {
                         type="button"
                         disabled={safePage >= totalPages}
                         onClick={() => {
-                          setPage((p) => Math.min(totalPages, p + 1));
+                          setPage(clampPage(safePage + 1, totalPages));
                           window.scrollTo({ top: 0, behavior: "smooth" });
                         }}
                         className="inline-flex h-8 items-center gap-1 rounded-md border border-[#D0D5DD] bg-white px-2.5 font-medium text-[#111418] hover:border-[#98A2B3] disabled:opacity-40"

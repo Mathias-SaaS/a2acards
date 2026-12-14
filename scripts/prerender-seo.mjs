@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { homeRedirectScript } from "./home-redirect.mjs";
 import path from "node:path";
 import { extractInterfaces, validateAgentCard } from "../src/lib/a2a-validator.js";
-import { buildConnectSnippets } from "../src/lib/connect-snippets.js";
+import { buildConnectSnippets, connectNotice } from "../src/lib/connect-snippets.js";
 import { safeHttpUrl } from "../src/lib/listing-trust.js";
 import { CATEGORY_SLUGS, escapeHtml as esc } from "./render-home.mjs";
 import { cardFacts, cardJsonLd, cardMeta, cardSummarySentences } from "./card-seo.mjs";
@@ -76,7 +76,7 @@ function listStatusBadgesHtml(entry) {
   }">${esc(specBadgeLabel(entry))}</span>`;
   const status = entry.trust?.discovery.status;
   const discovery = status === "reachable"
-    ? `<span class="font-mono text-[11px] text-[#0A7C59]">Reachable</span>`
+    ? `<span title="Discovery URL answered on the latest crawl" class="font-mono text-[11px] text-[#0A7C59]">Discovery reachable</span>`
     : status === "unreachable"
       ? `<span class="rounded bg-[#F1F3F6] px-1.5 py-0.5 font-mono text-[10px] text-[#6B7482]">Discovery fetch failed</span>`
       : "";
@@ -347,24 +347,10 @@ document.addEventListener("click", async (event) => {
 </script>`;
 
 function renderConnectSection(entry) {
-  const { snippets, iface, auth } = buildConnectSnippets(entry);
+  const result = buildConnectSnippets(entry);
+  const { snippets } = result;
   if (snippets.length === 0) return "";
-  let note;
-  if (entry.mcpUrl) {
-    note = "This is an MCP-only listing. Use an MCP client with the endpoint above.";
-  } else if (!iface) {
-    note = "No JSON-RPC or HTTP+JSON service endpoint is declared, so only the discovery request is shown. Use a client for the declared binding.";
-  } else {
-    const parts = [
-      `The examples call the ${esc(iface.protocolBinding)} interface (A2A ${esc(iface.protocolVersion)}) and send one text message. They are generated from the card and have not been run against this agent.`,
-    ];
-    if (auth?.name) {
-      parts.push(`The card declares authentication, so set <code>${esc(auth.envVar)}</code> to a credential issued by the publisher.`);
-    } else if (auth) {
-      parts.push("The card declares an authentication scheme that the examples don't cover. Check its securitySchemes before calling.");
-    }
-    note = parts.join(" ");
-  }
+  const note = esc(connectNotice(result));
   return `<section id="connect" class="rounded-lg border border-[#E2E6EC] bg-white p-5 space-y-3">
             <h2 class="text-[14px] font-semibold text-[#111418]">Connect to this agent</h2>
             <p class="text-[13px] leading-relaxed text-[#4F5866]">${note}</p>
@@ -373,9 +359,12 @@ function renderConnectSection(entry) {
                 (snippet) => `<div class="space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <h3 class="text-[12px] font-medium text-[#111418]">${esc(snippet.label)}</h3>
-                <button type="button" data-copy-target="snippet-${snippet.id}" class="rounded border border-[#D0D5DD] bg-white px-2 py-0.5 text-[11px] font-medium text-[#111418] hover:border-[#98A2B3]">Copy</button>
+                <div class="flex items-center gap-2">
+                  ${snippet.id === "discovery" ? "" : `<span class="text-[11px] text-[#9A6700]">Unverified endpoint</span>`}
+                  <button type="button" data-copy-target="snippet-${snippet.id}" class="rounded border border-[#D0D5DD] bg-white px-2 py-0.5 text-[11px] font-medium text-[#111418] hover:border-[#98A2B3]">Copy</button>
+                </div>
               </div>
-              <pre class="overflow-x-auto rounded-md border border-[#E2E6EC] bg-[#F7F8FA] p-3 font-mono text-[12px] leading-relaxed text-[#111418]"><code id="snippet-${snippet.id}" class="language-${snippet.language}">${esc(snippet.code)}</code></pre>
+              <pre tabindex="0" aria-label="${esc(snippet.label)} example" class="overflow-x-auto rounded-md border border-[#E2E6EC] bg-[#F7F8FA] p-3 font-mono text-[12px] leading-relaxed text-[#111418]"><code id="snippet-${snippet.id}" class="language-${snippet.language}">${esc(snippet.code)}</code></pre>
             </div>`,
               )
               .join("")}
