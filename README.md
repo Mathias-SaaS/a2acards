@@ -59,6 +59,10 @@ Each listing has a detail page at `/cards/<slug>/` and a badge at `/badges/<slug
 [![A2A Cards status](https://a2acards.com/badges/a2acards-registry.svg)](https://a2acards.com/cards/a2acards-registry/)
 ```
 
+## News
+
+Dated articles on A2A and the agent ecosystem are published at [`/news/`](https://a2acards.com/news/), with an [RSS feed](https://a2acards.com/news/feed.xml), a [JSON index](https://a2acards.com/news/index.json) and a Markdown copy of each article at `/news/<slug>.md`. To add one, create `src/content/news/YYYY-MM-DD-short-slug.md` following [the format and editorial rules](src/content/news/README.md), then run `npm run validate:news`.
+
 ## Local development
 
 Use Node.js 22, which matches CI.

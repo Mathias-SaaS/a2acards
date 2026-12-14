@@ -50,6 +50,18 @@ test("production assets migrate the app studio and keep the registry discoverabl
   assert.match(xml, /<loc>https:\/\/a2acards\.com\/directory\/<\/loc>/);
   assert.doesNotMatch(xml, /<loc>https:\/\/a2acards\.com\/apps\/?<\/loc>/);
 
+  const news = await request("/news/");
+  assert.equal(news.status, 200);
+  assert.match(await news.text(), /<link rel="alternate" type="application\/rss\+xml" href="\/news\/feed\.xml"/);
+  const feed = await request("/news/feed.xml");
+  assert.equal(feed.status, 200);
+  assert.match(feed.headers.get("content-type") ?? "", /^application\/rss\+xml\b/);
+  assert.match(await feed.text(), /<atom:link href="https:\/\/a2acards\.com\/news\/feed\.xml"/);
+  const newsIndex = await request("/news/index.json");
+  assert.match(newsIndex.headers.get("content-type") ?? "", /^application\/json\b/);
+  assert.equal((await newsIndex.json()).schemaVersion, 1);
+  assert.match(xml, /<loc>https:\/\/a2acards\.com\/news\/<\/loc>/);
+
   for (const route of ["/directory/", "/registry/index.json", "/.well-known/agent-card.json"]) {
     assert.equal((await request(route)).status, 200, route);
   }
