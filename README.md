@@ -2,7 +2,7 @@
 
 A daily-crawled directory and browser-based validator for Agent2Agent (A2A) Agent Cards. Browse agents by category, protocol binding, and capabilities, or validate an A2A v1.0 card and get migration hints for v0.3. See the [A2A specification](https://a2a-protocol.org/latest/specification/).
 
-[Browse the directory](https://a2acards.com/directory/) · [Validate a card](https://a2acards.com/validator/) · [View crawl stats](https://a2acards.com/stats/) · [Request a listing](https://a2acards.com/submit/)
+[Browse the directory](https://a2acards.com/directory/) · [Validate a card](https://a2acards.com/validator/) · [View crawl stats](https://a2acards.com/stats/) · [Read the monthly reports](https://a2acards.com/reports/) · [Request a listing](https://a2acards.com/submit/)
 
 ## Submit an Agent Card
 
@@ -65,6 +65,10 @@ Each listing has a detail page at `/cards/<slug>/` and a badge at `/badges/<slug
 ## News
 
 Dated articles on A2A and the agent ecosystem are published at [`/news/`](https://a2acards.com/news/), with an [RSS feed](https://a2acards.com/news/feed.xml), a [JSON index](https://a2acards.com/news/index.json) and a Markdown copy of each article at `/news/<slug>.md`. To add one, create `src/content/news/YYYY-MM-DD-short-slug.md` following [the format and editorial rules](src/content/news/README.md), then run `npm run validate:news`.
+
+## Ecosystem reports
+
+Monthly reports on public A2A Agent Cards are published at [`/reports/`](https://a2acards.com/reports/), each with its data as JSON (`/reports/<YYYY-MM>.json`) and a Markdown copy. They are generated from the daily crawl snapshots in git history with `npm run report:ecosystem -- --month YYYY-MM`. See [how reports are made](src/content/reports/README.md).
 
 ## Local development
 
