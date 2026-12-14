@@ -74,23 +74,83 @@ function truncate(text, max) {
   return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).replace(/[\s,;:.-]+$/, "")}…`;
 }
 
+function textOrNull(value) {
+  const text = cleanText(value);
+  return text || null;
+}
+
+/**
+ * The interfaces exactly as the card declares them, keeping each binding with its version and
+ * noting values the card leaves out (a client or this site would otherwise assume a default).
+ * @returns {Array<{binding: string | null, version: string | null}>}
+ */
+export function declaredInterfaces(card) {
+  if (!isRecord(card)) return [];
+  if (Array.isArray(card.supportedInterfaces) && card.supportedInterfaces.length > 0) {
+    return card.supportedInterfaces
+      .filter((iface) => isRecord(iface) && cleanText(iface.url))
+      .map((iface) => ({ binding: textOrNull(iface.protocolBinding), version: textOrNull(iface.protocolVersion) }));
+  }
+  const out = [];
+  if (cleanText(card.url)) {
+    out.push({ binding: textOrNull(card.preferredTransport), version: textOrNull(card.protocolVersion) });
+  }
+  if (Array.isArray(card.additionalInterfaces)) {
+    for (const iface of card.additionalInterfaces) {
+      if (!isRecord(iface) || !cleanText(iface.url)) continue;
+      out.push({
+        binding: textOrNull(iface.transport) || textOrNull(iface.protocolBinding),
+        version: textOrNull(iface.protocolVersion) || textOrNull(card.protocolVersion),
+      });
+    }
+  }
+  return out;
+}
+
+/** Groups declared interfaces by binding, keeping the versions declared for that binding. */
+function interfaceGroups(declared) {
+  const groups = new Map();
+  for (const { binding, version } of declared) {
+    const key = binding ?? "";
+    if (!groups.has(key)) groups.set(key, { binding, versions: [], versionMissing: false });
+    const group = groups.get(key);
+    if (version) {
+      if (!group.versions.includes(version)) group.versions.push(version);
+    } else {
+      group.versionMissing = true;
+    }
+  }
+  return [...groups.values()];
+}
+
+function describeInterfaceGroup({ binding, versions, versionMissing }) {
+  const name = binding ?? "an interface with no declared binding";
+  const versionText = versions.length ? `A2A ${joinList(versions)}` : "";
+  if (versionText && versionMissing) return `${name} (${versionText}, plus an entry with no declared version)`;
+  if (versionText) return `${name} (${versionText})`;
+  return `${name} (no declared protocol version)`;
+}
+
 /**
  * Collects the facts used on a card page.
  * @param {object} entry registry entry
- * @param {Array<{protocolBinding: string, protocolVersion?: string}>} interfaces
  * @param {{valid: boolean, errors: unknown[], warnings: unknown[], detectedVersion: string} | null} validation
  */
-export function cardFacts(entry, interfaces, validation) {
+export function cardFacts(entry, validation) {
   const card = entry.card || {};
   const skills = Array.isArray(card.skills) ? card.skills.filter(isRecord) : [];
   const capabilities = isRecord(card.capabilities) ? card.capabilities : {};
+  const declared = declaredInterfaces(card);
   return {
     name: cleanText(card.name) || entry.slug,
     org: cleanText(card.provider?.organization),
+    // skillCount is every declared skill object; skillNames is only a de-duplicated display list,
+    // since distinct skill IDs may share a name.
+    skillCount: skills.length,
     skillNames: uniqueStrings(skills.map((skill) => skill.name || skill.id)),
     tags: uniqueStrings(skills.flatMap((skill) => (Array.isArray(skill.tags) ? skill.tags : []))),
-    bindings: uniqueStrings(interfaces.map((iface) => iface.protocolBinding)),
-    protocolVersions: uniqueStrings(interfaces.map((iface) => iface.protocolVersion)),
+    bindings: uniqueStrings(declared.map((iface) => iface.binding)),
+    interfaceGroups: interfaceGroups(declared),
     inputModes: uniqueStrings(Array.isArray(card.defaultInputModes) ? card.defaultInputModes : []),
     outputModes: uniqueStrings(Array.isArray(card.defaultOutputModes) ? card.defaultOutputModes : []),
     streaming: capabilities.streaming === true,
@@ -111,17 +171,23 @@ export function cardSummarySentences(facts) {
     ];
   }
   const sentences = [];
-  const skillCount = facts.skillNames.length;
-  const shownSkills = skillCount > 3 ? [...facts.skillNames.slice(0, 3), `${skillCount - 3} more`] : facts.skillNames;
-  const skillPart = skillCount
-    ? `declares ${skillCount} ${skillCount === 1 ? "skill" : "skills"} (${joinList(shownSkills)})`
-    : "declares no skills";
+  const { skillCount, skillNames } = facts;
+  const skillWord = skillCount === 1 ? "skill" : "skills";
+  let skillPart = "declares no skills";
+  if (skillCount && skillNames.length === skillCount && skillCount <= 3) {
+    skillPart = `declares ${skillCount} ${skillWord} (${joinList(skillNames)})`;
+  } else if (skillCount && skillNames.length) {
+    skillPart = `declares ${skillCount} ${skillWord}, including ${joinList(skillNames.slice(0, 3))}`;
+  } else if (skillCount) {
+    skillPart = `declares ${skillCount} ${skillWord}`;
+  }
   const publisher = facts.org && facts.org.toLowerCase() !== facts.name.toLowerCase() ? ` published by ${facts.org}` : "";
   sentences.push(`${facts.name} is an A2A agent${publisher} that ${skillPart}.`);
 
-  if (facts.bindings.length) {
-    const versions = facts.protocolVersions.length ? ` for A2A ${joinList(facts.protocolVersions)}` : "";
-    sentences.push(`Clients can connect over ${joinList(facts.bindings)}${versions}.`);
+  if (facts.interfaceGroups.length) {
+    sentences.push(
+      `The card advertises ${joinList(facts.interfaceGroups.map(describeInterfaceGroup))}; a2acards.com has not tested a connection to these interfaces.`
+    );
   }
 
   const modes = [];
@@ -169,7 +235,7 @@ export function cardMeta(facts, cardDescription) {
     tail = "MCP endpoint and discovery details.";
   } else {
     const parts = [];
-    if (facts.skillNames.length) parts.push(`${facts.skillNames.length} ${facts.skillNames.length === 1 ? "skill" : "skills"}`);
+    if (facts.skillCount) parts.push(`${facts.skillCount} ${facts.skillCount === 1 ? "skill" : "skills"}`);
     if (facts.bindings.length) parts.push(facts.bindings.join(", "));
     if (facts.validation?.valid) parts.push("A2A v1.0 valid");
     tail = parts.length ? `${parts.join(" · ")}.` : "Interfaces, skills, and schema check.";

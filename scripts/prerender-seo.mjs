@@ -183,7 +183,7 @@ function renderCardPage(entry, related, totalCards, cssHref) {
     })();
 
   const cardLabel = entry.mcpUrl ? "MCP-only discovery listing" : "A2A Agent Card";
-  const facts = cardFacts(entry, interfaces, validation);
+  const facts = cardFacts(entry, validation);
   const { title, description } = cardMeta(facts, card.description);
   const badgeMd = `[![${cardLabel}](${SITE_ORIGIN}/badges/${entry.slug}.svg)](${canonicalUrl})`;
   const formattedJson = JSON.stringify(card, null, 2);
