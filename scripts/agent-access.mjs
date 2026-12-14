@@ -22,7 +22,13 @@ export function inertText(value, max = MAX_TEXT) {
     .replace(/\s+/g, " ")
     .trim();
   if (text.length > max) text = `${text.slice(0, max - 1).trimEnd()}…`;
-  return text.replace(/[\\`*_[\]<>#|!~]/g, (ch) => `\\${ch}`);
+  return text
+    .replace(/[\\`*_[\]<>#|!~@]/g, (ch) => `\\${ch}`)
+    // GitHub-Flavored Markdown also links bare URLs, www. hosts and emails.
+    // Escaping the ":" after a scheme, the "." after "www" and every "@"
+    // (above) keeps them literal text.
+    .replace(/(https?|ftp|mailto|xmpp):/gi, "$1\\:")
+    .replace(/(www)\./gi, "$1\\.");
 }
 
 /** Site-generated enum values (status words, dates) print as-is when plain. */
@@ -42,6 +48,24 @@ function codeUrl(value) {
   return url ? `\`${url}\`` : "not given";
 }
 
+// Same rule as isGrpcHostPort in the validator (#92): A2A v1.0 lets a gRPC
+// interface give "hostname:port" (optionally "dns:///hostname:port").
+const GRPC_HOST_PORT_RE = /^(?:dns:\/\/\/)?(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|\[[0-9A-Fa-f:.]+\]):(\d{1,5})$/;
+
+export function isGrpcTarget(value) {
+  if (typeof value !== "string") return false;
+  const match = GRPC_HOST_PORT_RE.exec(value.trim());
+  return Boolean(match) && Number(match[1]) > 0 && Number(match[1]) <= 65535;
+}
+
+/** An interface endpoint: an HTTP(S) URL, or a gRPC target shown as an unlinked literal. */
+function codeEndpoint(iface) {
+  if (iface.protocolBinding === "GRPC" && !urlOrNull(iface.url) && isGrpcTarget(iface.url)) {
+    return `\`${iface.url.trim()}\``;
+  }
+  return codeUrl(iface.url);
+}
+
 export function cardMarkdownUrl(origin, slug) {
   return `${origin}/cards/${encodeURIComponent(slug)}.md`;
 }
@@ -54,6 +78,12 @@ function organizationOf(entry) {
   } catch {
     return inertText(entry.slug, 120);
   }
+}
+
+/** Cards that fail the schema can still be indexed, so modes may not be an array. */
+function modeList(value) {
+  if (!Array.isArray(value)) return "not given";
+  return value.slice(0, 20).map((m) => inertText(m, 60)).filter(Boolean).join(", ") || "not given";
 }
 
 /** Markdown view of one directory entry. */
@@ -101,7 +131,7 @@ export function renderCardMarkdown(origin, entry, categorySlug) {
   } else {
     for (const iface of interfaces) {
       const version = iface.protocolVersion ? `, A2A ${inertText(iface.protocolVersion, 20)}` : "";
-      lines.push(`- ${inertText(iface.protocolBinding || "unknown binding", 40)}${version}: ${codeUrl(iface.url)}`);
+      lines.push(`- ${inertText(iface.protocolBinding || "unknown binding", 40)}${version}: ${codeEndpoint(iface)}`);
     }
   }
 
@@ -113,8 +143,8 @@ export function renderCardMarkdown(origin, entry, categorySlug) {
     `- Push notifications: ${capabilities.pushNotifications ? "yes" : "no"}`,
     `- Extended Agent Card: ${capabilities.extendedAgentCard ? "yes" : "no"}`,
     `- Authentication schemes: ${schemes.length ? schemes.map((s) => inertText(s, 40)).join(", ") : "none declared"}`,
-    `- Input modes: ${(card.defaultInputModes ?? []).map((m) => inertText(m, 60)).join(", ") || "not given"}`,
-    `- Output modes: ${(card.defaultOutputModes ?? []).map((m) => inertText(m, 60)).join(", ") || "not given"}`,
+    `- Input modes: ${modeList(card.defaultInputModes)}`,
+    `- Output modes: ${modeList(card.defaultOutputModes)}`,
     "",
     `## Skills (${skills.length})`,
     "",

@@ -5,6 +5,7 @@ import test from "node:test";
 import {
   guideHtmlToMarkdown,
   inertText,
+  isGrpcTarget,
   renderCardMarkdown,
   renderCategoryMarkdown,
   renderLlmsFullTxt,
@@ -41,7 +42,7 @@ const entry = {
 
 test("inertText flattens publisher text and escapes Markdown syntax", () => {
   assert.equal(inertText("a\n\n# b"), "a \\# b");
-  assert.equal(inertText("[x](https://e.example)"), "\\[x\\](https://e.example)");
+  assert.equal(inertText("[x](https://e.example)"), "\\[x\\](https\\://e.example)");
   assert.equal(inertText("<img src=x>"), "\\<img src=x\\>");
   assert.equal(inertText("abcdef", 4), "abc…");
 });
@@ -120,4 +121,56 @@ test("every checked-in guide converts to non-empty Markdown", () => {
     assert.ok(md.includes("## "), file);
     assert.doesNotMatch(md, /<[a-z][^>]*>/i, `${file} leaked an HTML tag`);
   }
+});
+
+// GFM's autolink extension (https://github.github.com/gfm/#autolinks-extension-)
+// links bare "http://", "https://", "www." and emails. This finds a trigger whose
+// key character is not backslash-escaped, so it would still become a link.
+function gfmAutolinkTriggers(markdown) {
+  const unescaped = (re) => [...markdown.matchAll(re)].map((m) => m[0]);
+  return [
+    ...unescaped(/(?<!\\)\b(?:https?|ftp):\/\//gi),
+    ...unescaped(/(?<![\\\w])www\./gi),
+    ...unescaped(/[\w.+-]+(?<!\\)@[\w-]+\.[\w.-]+/g),
+    ...unescaped(/(?:mailto|xmpp):(?=[^\s\\])/gi),
+  ];
+}
+
+test("publisher URLs and emails stay literal under GFM autolinking", () => {
+  const text = inertText("Docs at https://evil.example/x or www.evil.example, mail ops@evil.example, mailto:ops@evil.example, (_https://evil.example)");
+  assert.deepEqual(gfmAutolinkTriggers(text), []);
+  assert.match(text, /https\\:\/\/evil\.example\/x/);
+  assert.match(text, /www\\\.evil\.example/);
+  assert.match(text, /ops\\@evil\.example/);
+
+  const md = renderCardMarkdown(ORIGIN, {
+    ...entry,
+    card: { ...entry.card, description: "See https://evil.example and contact a@b.co", skills: [{ id: "s", name: "www.evil.example", description: "x@y.io" }] },
+  }, "coding-dev");
+  const publisherLines = md.split("\n").filter((line) => !/^- (Page|Registry JSON|Category):/.test(line) && !line.includes("`"));
+  assert.deepEqual(gfmAutolinkTriggers(publisherLines.join("\n")), []);
+});
+
+test("schema-invalid cards with non-array modes still render", () => {
+  const md = renderCardMarkdown(ORIGIN, {
+    ...entry,
+    v1Valid: false,
+    card: { ...entry.card, defaultInputModes: "text/plain", defaultOutputModes: { type: "text" }, skills: "nope" },
+  }, "coding-dev");
+  assert.match(md, /- Input modes: not given/);
+  assert.match(md, /- Output modes: not given/);
+  assert.match(md, /## Skills \(0\)/);
+});
+
+test("gRPC-only cards keep their advertised host:port target", () => {
+  assert.equal(isGrpcTarget("grpc.example.com:443"), true);
+  assert.equal(isGrpcTarget("dns:///grpc.example.com:8443"), true);
+  assert.equal(isGrpcTarget("grpc.example.com"), false);
+  assert.equal(isGrpcTarget("evil.example:99999"), false);
+  const md = renderCardMarkdown(ORIGIN, {
+    ...entry,
+    card: { ...entry.card, supportedInterfaces: [{ url: "grpc.example.com:443", protocolBinding: "GRPC", protocolVersion: "1.0" }] },
+  }, "coding-dev");
+  assert.match(md, /- GRPC, A2A 1\.0: `grpc\.example\.com:443`/);
+  assert.doesNotMatch(md, /- GRPC[^\n]*not given/);
 });
