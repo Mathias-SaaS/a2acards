@@ -1,0 +1,224 @@
+// Facts, summary text and structured data for the static card pages.
+// Everything here comes from the card itself and the schema check, never from crawl timing,
+// so a card page's SEO fingerprint only changes when the card changes.
+
+import { SITE_ORIGIN } from "./seo-index.mjs";
+
+const SCHEME_LABELS = {
+  apiKeySecurityScheme: "API key",
+  httpAuthSecurityScheme: "HTTP authentication",
+  oauth2SecurityScheme: "OAuth 2.0",
+  openIdConnectSecurityScheme: "OpenID Connect",
+  mtlsSecurityScheme: "mutual TLS",
+};
+
+const LEGACY_SCHEME_LABELS = {
+  apikey: "API key",
+  http: "HTTP authentication",
+  oauth2: "OAuth 2.0",
+  openidconnect: "OpenID Connect",
+  mutualtls: "mutual TLS",
+};
+
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function cleanText(value) {
+  return typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+}
+
+function uniqueStrings(values) {
+  const seen = new Set();
+  const out = [];
+  for (const value of values) {
+    const text = cleanText(value);
+    const key = text.toLowerCase();
+    if (!text || seen.has(key)) continue;
+    seen.add(key);
+    out.push(text);
+  }
+  return out;
+}
+
+/** Human labels for the authentication schemes a card declares (v1.0 or v0.3 shapes). */
+export function securitySchemeLabels(card) {
+  if (!isRecord(card?.securitySchemes)) return [];
+  const labels = [];
+  for (const scheme of Object.values(card.securitySchemes)) {
+    if (!isRecord(scheme)) continue;
+    const v1Key = Object.keys(SCHEME_LABELS).find((key) => isRecord(scheme[key]));
+    if (v1Key === "httpAuthSecurityScheme" && /^bearer$/i.test(cleanText(scheme[v1Key].scheme))) {
+      labels.push("HTTP Bearer token");
+    } else if (v1Key) {
+      labels.push(SCHEME_LABELS[v1Key]);
+    } else if (typeof scheme.type === "string") {
+      const label = LEGACY_SCHEME_LABELS[scheme.type.toLowerCase()];
+      if (label === "HTTP authentication" && /^bearer$/i.test(cleanText(scheme.scheme))) labels.push("HTTP Bearer token");
+      else if (label) labels.push(label);
+    }
+  }
+  return uniqueStrings(labels);
+}
+
+function joinList(items) {
+  if (items.length <= 1) return items.join("");
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
+}
+
+function truncate(text, max) {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).replace(/[\s,;:.-]+$/, "")}…`;
+}
+
+/**
+ * Collects the facts used on a card page.
+ * @param {object} entry registry entry
+ * @param {Array<{protocolBinding: string, protocolVersion?: string}>} interfaces
+ * @param {{valid: boolean, errors: unknown[], warnings: unknown[], detectedVersion: string} | null} validation
+ */
+export function cardFacts(entry, interfaces, validation) {
+  const card = entry.card || {};
+  const skills = Array.isArray(card.skills) ? card.skills.filter(isRecord) : [];
+  const capabilities = isRecord(card.capabilities) ? card.capabilities : {};
+  return {
+    name: cleanText(card.name) || entry.slug,
+    org: cleanText(card.provider?.organization),
+    skillNames: uniqueStrings(skills.map((skill) => skill.name || skill.id)),
+    tags: uniqueStrings(skills.flatMap((skill) => (Array.isArray(skill.tags) ? skill.tags : []))),
+    bindings: uniqueStrings(interfaces.map((iface) => iface.protocolBinding)),
+    protocolVersions: uniqueStrings(interfaces.map((iface) => iface.protocolVersion)),
+    inputModes: uniqueStrings(Array.isArray(card.defaultInputModes) ? card.defaultInputModes : []),
+    outputModes: uniqueStrings(Array.isArray(card.defaultOutputModes) ? card.defaultOutputModes : []),
+    streaming: capabilities.streaming === true,
+    pushNotifications: capabilities.pushNotifications === true,
+    extendedCard: capabilities.extendedAgentCard === true || card.supportsAuthenticatedExtendedCard === true,
+    auth: securitySchemeLabels(card),
+    signed: Array.isArray(card.signatures) && card.signatures.length > 0,
+    mcpOnly: Boolean(entry.mcpUrl),
+    validation,
+  };
+}
+
+/** Plain sentences that describe the card, for the "At a glance" block. */
+export function cardSummarySentences(facts) {
+  if (facts.mcpOnly) {
+    return [
+      `${facts.name} is listed as an MCP-only agent${facts.org ? ` from ${facts.org}` : ""}. It publishes a discovery document but no A2A service interface.`,
+    ];
+  }
+  const sentences = [];
+  const skillCount = facts.skillNames.length;
+  const shownSkills = skillCount > 3 ? [...facts.skillNames.slice(0, 3), `${skillCount - 3} more`] : facts.skillNames;
+  const skillPart = skillCount
+    ? `declares ${skillCount} ${skillCount === 1 ? "skill" : "skills"} (${joinList(shownSkills)})`
+    : "declares no skills";
+  const publisher = facts.org && facts.org.toLowerCase() !== facts.name.toLowerCase() ? ` published by ${facts.org}` : "";
+  sentences.push(`${facts.name} is an A2A agent${publisher} that ${skillPart}.`);
+
+  if (facts.bindings.length) {
+    const versions = facts.protocolVersions.length ? ` for A2A ${joinList(facts.protocolVersions)}` : "";
+    sentences.push(`Clients can connect over ${joinList(facts.bindings)}${versions}.`);
+  }
+
+  const modes = [];
+  if (facts.inputModes.length) modes.push(`accepts ${joinList(facts.inputModes.slice(0, 4))}`);
+  if (facts.outputModes.length) modes.push(`returns ${joinList(facts.outputModes.slice(0, 4))}`);
+  if (modes.length) sentences.push(`By default it ${modes.join(" and ")}.`);
+
+  const capabilities = [];
+  if (facts.streaming) capabilities.push("streaming");
+  if (facts.pushNotifications) capabilities.push("push notifications");
+  if (facts.extendedCard) capabilities.push("an authenticated extended Agent Card");
+  sentences.push(
+    capabilities.length
+      ? `The card says it supports ${joinList(capabilities)}.`
+      : "The card does not declare streaming, push notifications, or an extended Agent Card."
+  );
+
+  sentences.push(
+    facts.auth.length
+      ? `Declared authentication: ${joinList(facts.auth)}.`
+      : "It declares no authentication scheme."
+  );
+
+  if (facts.validation) {
+    const { valid, errors, warnings, detectedVersion } = facts.validation;
+    if (valid && warnings.length === 0) {
+      sentences.push(`The card passes the A2A v1.0 schema check${facts.signed ? " and includes a signature" : ""}.`);
+    } else if (valid) {
+      sentences.push(`The card passes the A2A v1.0 schema check with ${warnings.length} ${warnings.length === 1 ? "warning" : "warnings"}.`);
+    } else {
+      const shape = detectedVersion === "0.3-legacy" ? "uses the v0.3 format and " : detectedVersion === "mixed" ? "mixes v0.3 and v1.0 fields and " : "";
+      sentences.push(`The card ${shape}does not pass the A2A v1.0 schema check (${errors.length} ${errors.length === 1 ? "error" : "errors"}).`);
+    }
+  }
+  return sentences;
+}
+
+/** Page title and meta description. */
+export function cardMeta(facts, cardDescription) {
+  const label = facts.mcpOnly ? "MCP discovery listing" : "A2A Agent Card";
+  const title = `${truncate(facts.name, 60)}: ${label} | a2acards.com`;
+  const lead = truncate(cleanText(cardDescription) || `${facts.name} on the A2A directory.`, 110);
+  let tail;
+  if (facts.mcpOnly) {
+    tail = "MCP endpoint and discovery details.";
+  } else {
+    const parts = [];
+    if (facts.skillNames.length) parts.push(`${facts.skillNames.length} ${facts.skillNames.length === 1 ? "skill" : "skills"}`);
+    if (facts.bindings.length) parts.push(facts.bindings.join(", "));
+    if (facts.validation?.valid) parts.push("A2A v1.0 valid");
+    tail = parts.length ? `${parts.join(" · ")}.` : "Interfaces, skills, and schema check.";
+  }
+  const leadWithStop = /[.!?…]$/.test(lead) ? lead : `${lead}.`;
+  return { title, description: `${leadWithStop} ${tail}` };
+}
+
+/** schema.org @graph for a card page. */
+export function cardJsonLd({ entry, facts, canonicalUrl, title, description, categoryName, categoryUrl, providerUrl, orgName }) {
+  const card = entry.card || {};
+  const agentId = `${canonicalUrl}#agent`;
+  const app = {
+    "@type": "SoftwareApplication",
+    "@id": agentId,
+    name: facts.name,
+    description: cleanText(card.description) || description,
+    applicationCategory: categoryName,
+    softwareVersion: cleanText(card.version) || "1.0.0",
+    url: canonicalUrl,
+    ...(facts.mcpOnly ? {} : { operatingSystem: "Agent2Agent (A2A) Protocol" }),
+    ...(facts.skillNames.length ? { featureList: facts.skillNames.slice(0, 20) } : {}),
+    ...(facts.tags.length ? { keywords: facts.tags.slice(0, 20).join(", ") } : {}),
+    publisher: {
+      "@type": "Organization",
+      name: orgName,
+      ...(providerUrl ? { url: providerUrl } : {}),
+    },
+  };
+  const breadcrumb = {
+    "@type": "BreadcrumbList",
+    "@id": `${canonicalUrl}#breadcrumb`,
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_ORIGIN}/` },
+      { "@type": "ListItem", position: 2, name: "Directory", item: `${SITE_ORIGIN}/directory/` },
+      { "@type": "ListItem", position: 3, name: categoryName, item: categoryUrl },
+      { "@type": "ListItem", position: 4, name: facts.name, item: canonicalUrl },
+    ],
+  };
+  const page = {
+    "@type": "WebPage",
+    "@id": canonicalUrl,
+    url: canonicalUrl,
+    name: title,
+    description,
+    inLanguage: "en",
+    isPartOf: { "@type": "WebSite", "@id": `${SITE_ORIGIN}/#website`, name: "a2acards.com", url: `${SITE_ORIGIN}/` },
+    breadcrumb: { "@id": breadcrumb["@id"] },
+    mainEntity: { "@id": agentId },
+  };
+  return { "@context": "https://schema.org", "@graph": [page, app, breadcrumb] };
+}
