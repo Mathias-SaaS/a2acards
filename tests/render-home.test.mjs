@@ -65,3 +65,14 @@ test("renderHome shows empty states without articles or agents", () => {
   assert.match(html, /No agents pass the checks yet/);
   assert.match(html, /\/news\/feed\.xml/);
 });
+
+test("the crawl panel counts measured discovery checks, not unchecked entries", () => {
+  const html = renderHome(template, {
+    total: 2,
+    // stats.online counts the unchecked curated entry too; discovery.reachable does not.
+    stats: { online: 2, discovery: { reachable: 1 } },
+    entries: [agent("checked", "Coding & Dev"), agent("curated", "Coding & Dev", { source: "curated", health: undefined })],
+  });
+  const panel = html.match(/<dl class="home-stats">[\s\S]*?<\/dl>/)?.[0] ?? "";
+  assert.match(panel, /reachable at discovery<\/dt><dd><!-- seo:volatile -->1<!-- \/seo:volatile -->/);
+});

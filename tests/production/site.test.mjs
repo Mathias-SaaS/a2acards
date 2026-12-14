@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
 import test from "node:test";
 import { unstable_startWorker } from "wrangler";
 
-test("production assets migrate the app studio and keep the registry discoverable", { timeout: 30_000 }, async (t) => {
+const localStylesheet = /<link rel="stylesheet" href="\/assets\/[^"]+\.css"/;
+
+test("production assets migrate the app studio and keep the registry discoverable", { timeout: 120_000 }, async (t) => {
+  // The build already ran the prerender once. A second run against the same
+  // dist must give the same pages, so run it again before serving.
+  execFileSync(process.execPath, ["scripts/prerender-seo.mjs"], { stdio: "ignore" });
+
   const worker = await unstable_startWorker({
     config: "wrangler.jsonc",
     dev: { server: { port: 0 }, persist: false },
@@ -43,11 +51,19 @@ test("production assets migrate the app studio and keep the registry discoverabl
   assert.match(html.match(/<main\b[\s\S]*?<\/main>/)?.[0] ?? "", studioLink);
   assert.match(html.match(/<footer\b[\s\S]*?<\/footer>/)?.[0] ?? "", studioLink);
   assert.doesNotMatch(html, /href="\/apps\/?"/);
+  assert.match(html, localStylesheet, "home page loads the site stylesheet");
+
+  const cardSlug = fs.readdirSync("dist/cards", { withFileTypes: true }).find((entry) => entry.isDirectory())?.name;
+  assert.ok(cardSlug, "at least one card page was pre-rendered");
+  const card = await request(`/cards/${cardSlug}/`);
+  assert.equal(card.status, 200);
+  assert.match(await card.text(), localStylesheet, "card page loads the site stylesheet");
 
   const sitemap = await request("/sitemap.xml");
   assert.equal(sitemap.status, 200);
   const xml = await sitemap.text();
   assert.match(xml, /<loc>https:\/\/a2acards\.com\/directory\/<\/loc>/);
+  assert.match(xml, /<loc>https:\/\/a2acards\.com\/guides\/<\/loc>/);
   assert.doesNotMatch(xml, /<loc>https:\/\/a2acards\.com\/apps\/?<\/loc>/);
 
   const news = await request("/news/");

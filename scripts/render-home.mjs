@@ -116,7 +116,8 @@ export function renderHome(template, { total = 0, stats = {}, entries = [], arti
   const values = {
     card_count: countFormat.format(total),
     v1_count: countFormat.format(stats.v1Compliant ?? 0),
-    reachable_count: countFormat.format(stats.online ?? 0),
+    // Measured discovery checks only: stats.online also counts entries never checked.
+    reachable_count: countFormat.format(stats.discovery?.reachable ?? 0),
     last_crawl: renderLastCrawl(stats.lastCrawledAt),
     binding_bars: renderBindingBars(stats, total),
     category_links: renderCategoryLinks(stats.byCategory),

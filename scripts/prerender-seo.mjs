@@ -37,9 +37,14 @@ const guides = [
   },
 ];
 
+/** The local Vite stylesheet in the built entry HTML (not the web-font link). */
 function findCssHref(indexHtml) {
-  const match = indexHtml.match(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/);
-  return match ? match[1] : "";
+  for (const [tag] of indexHtml.matchAll(/<link\b[^>]*>/g)) {
+    if (!/\brel="stylesheet"/.test(tag)) continue;
+    const href = tag.match(/\bhref="(\/assets\/[^"]+\.css)"/);
+    if (href) return href[1];
+  }
+  return "";
 }
 
 function bindingChipHtml(binding) {
@@ -621,8 +626,9 @@ function main() {
   }
 
   // The header links to /guides/. Write a plain list of guides there unless
-  // a fuller guides hub has already been written above.
-  if (!fs.existsSync(path.join(distDir, "guides", "index.html"))) {
+  // a fuller guides hub was written earlier in this run. Decide from this
+  // run's routes, not from dist, so a rerun keeps /guides/ in the sitemap.
+  if (!sitemapUrls.includes(`${SITE_ORIGIN}/guides/`)) {
     writePage("guides", renderStaticShell({
       title: "A2A guides | a2acards.com",
       description: "Guides to publishing, validating, and migrating Agent2Agent (A2A) Agent Cards.",
