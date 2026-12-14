@@ -1,12 +1,17 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "a2acards",
+  "main": "worker/index.js",
   "compatibility_date": "2026-11-24",
   "workers_dev": true,
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    // Everything else is served straight from the static assets, so only the
+    // A2A endpoint runs the Worker script and counts as a Worker request.
+    "run_worker_first": ["/a2a", "/a2a/*"]
   },
   "routes": [
     {

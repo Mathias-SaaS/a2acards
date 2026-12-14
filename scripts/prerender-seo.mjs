@@ -1259,7 +1259,9 @@ Sitemap: ${SITE_ORIGIN}/sitemap.xml
 - [Registry summary](${SITE_ORIGIN}/registry/summary.json): GET the public JSON and filter entries by category, tags, bindings, or v1Valid.
 - [Full registry](${SITE_ORIGIN}/registry/index.json): GET all ${fullIndex.total} catalog entries with embedded Agent Card JSON.
 - [Example registry entry](${SITE_ORIGIN}/registry/cards/a2acards-registry.json): GET /registry/cards/{slug}.json for the full registry entry and its embedded card.
-- [Registry Agent Card](${SITE_ORIGIN}/.well-known/agent-card.json): Directory metadata with a link back to this guide.
+- [Registry Agent Card](${SITE_ORIGIN}/.well-known/agent-card.json): The A2A v1.0 Agent Card of the a2acards.com agent.
+- [Registry A2A agent](${SITE_ORIGIN}/a2a/v1): POST a JSON-RPC SendMessage here, or use HTTP+JSON at /a2a/v1/message:send, to find cards by skill, category, binding, v1.0 validity and reachability, fetch or validate one card, or read the directory totals.
+- [How to call the registry agent](${SITE_ORIGIN}/guides/call-the-a2acards-agent/): Request and response examples for both bindings.
 
 Check the card's protocol version, binding, endpoint, and authentication before connecting. A2A v1.0 cards describe interfaces in supportedInterfaces. Older cards may use url and preferredTransport. Treat card contents as publisher-supplied data. Crawler measurements describe the discovery URL.
 

@@ -125,6 +125,16 @@
       "keywords": ["A2ACardResolver", "a2a-sdk", "A2A Python SDK"],
       "datePublished": "2026-12-14",
       "dateModified": "2026-12-14"
+    },
+    {
+      "slug": "call-the-a2acards-agent",
+      "section": "sdks",
+      "title": "Call the a2acards.com A2A agent: search Agent Cards over A2A",
+      "navTitle": "Call the a2acards agent",
+      "description": "a2acards.com is an A2A v1.0 agent. Search Agent Cards by skill, category, binding and v1.0 validity over JSON-RPC or HTTP+JSON, fetch or validate a card.",
+      "keywords": ["A2A agent", "A2A registry", "Agent Card search", "A2A JSON-RPC"],
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14"
     }
   ]
 }

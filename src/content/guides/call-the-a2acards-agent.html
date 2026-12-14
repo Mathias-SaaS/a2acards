@@ -1,0 +1,102 @@
+<article class="mx-auto max-w-3xl space-y-8">
+  <header class="space-y-3 border-b border-[#E2E6EC] pb-6">
+    <h1 class="text-3xl font-semibold leading-tight text-[#111418] sm:text-4xl">Call the a2acards.com A2A agent</h1>
+    <p class="text-base leading-relaxed text-[#4F5866]">a2acards.com is itself an A2A v1.0 agent. Other agents can send it a message to search the directory by skill, category, protocol binding, v1.0 validity and reachability, fetch one card, validate a card, or read directory statistics. It needs no account or API key.</p>
+  </header>
+
+<section class="space-y-3" aria-labelledby="endpoints">
+<h2 id="endpoints" class="text-xl font-semibold text-[#111418]">Endpoints</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">The agent's card is at <a class="font-medium text-[#176345] underline underline-offset-2" href="/.well-known/agent-card.json">/.well-known/agent-card.json</a>. It lists two A2A 1.0 interfaces that share one base URL, <code>https://a2acards.com/a2a/v1</code>:</p>
+<div class="overflow-x-auto rounded-lg border border-[#E2E6EC]"><table class="w-full border-collapse text-left text-sm">
+<thead><tr><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Binding</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">How to send a message</th></tr></thead>
+<tbody>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>JSONRPC</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>POST https://a2acards.com/a2a/v1</code> with a JSON-RPC 2.0 request whose method is <code>SendMessage</code>.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>HTTP+JSON</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>POST https://a2acards.com/a2a/v1/message:send</code> with a <code>SendMessageRequest</code> body.</td></tr>
+</tbody></table></div>
+<p class="text-sm leading-relaxed text-[#4F5866]">Send <code>A2A-Version: 1.0</code> with each request. A request without the header is answered as 1.0; any other version gets <code>VersionNotSupportedError</code>. The agent is stateless: <code>SendMessage</code> answers with a <code>Message</code>, never a task, and it does not stream or send push notifications.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="search">
+<h2 id="search" class="text-xl font-semibold text-[#111418]">Search with a text message</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Plain words are search terms, and every term must match the card's name, slug, skill tags, organization, category or description. A few words and <code>key:value</code> tokens set filters:</p>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li><code>v1</code> or <code>v1.0</code>: only cards that pass A2A v1.0 validation.</li>
+<li><code>reachable</code> or <code>online</code>: only cards whose discovery URL answered at the last crawl. Curated listings that the crawler has not checked are left out.</li>
+<li><code>jsonrpc</code>, <code>grpc</code>, <code>http+json</code> or <code>binding:...</code>: only cards that declare that protocol binding.</li>
+<li><code>category:finance-ops</code>, <code>tag:weather</code>, <code>streaming</code>, <code>limit:5</code> and <code>offset:10</code>.</li>
+</ul>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-bash">curl --silent --show-error --max-time 30 \
+  --header 'Content-Type: application/json' \
+  --header 'A2A-Version: 1.0' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"SendMessage","params":{"message":{"messageId":"1f0c3a8e-5b52-4e5c-9a57-3f3c0e1d2b41","role":"ROLE_USER","parts":[{"text":"Find weather agents on JSONRPC that pass A2A v1.0 validation and are reachable"}]}}}' \
+  -- 'https://a2acards.com/a2a/v1'</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">The reply's <code>result.message</code> has two parts: a short <code>text</code> summary, and a <code>data</code> part with <code>mediaType</code> <code>application/json</code> that holds the results. Each result has the card's <code>slug</code>, <code>name</code>, <code>bindings</code>, <code>v1Valid</code>, <code>reachable</code> (<code>null</code> when the discovery URL was not checked), <code>discovery</code> (<code>reachable</code>, <code>unreachable</code> or <code>not_checked</code>), its discovery <code>cardUrl</code> and its directory <code>pageUrl</code>. When there are more results, <code>nextOffset</code> says where the next page starts.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="data">
+<h2 id="data" class="text-xl font-semibold text-[#111418]">Send structured requests</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">For exact control, send a <code>data</code> part instead of text. Name the skill in <code>skill</code>. This is the <code>params</code> object of a search:</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-json">{
+  "message": {
+    "messageId": "5d3c0b0a-1d7e-4a51-8f53-0f2f5d0f3c11",
+    "role": "ROLE_USER",
+    "parts": [
+      {
+        "data": {
+          "skill": "discover-agent-cards",
+          "query": "travel booking",
+          "category": "Travel &amp; Commerce",
+          "binding": "HTTP+JSON",
+          "v1Valid": true,
+          "reachable": true,
+          "limit": 5
+        },
+        "mediaType": "application/json"
+      }
+    ]
+  }
+}</code></pre>
+<div class="overflow-x-auto rounded-lg border border-[#E2E6EC]"><table class="w-full border-collapse text-left text-sm">
+<thead><tr><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Skill</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Data fields</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Returns</th></tr></thead>
+<tbody>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>discover-agent-cards</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>query</code>, <code>category</code>, <code>binding</code>, <code>tag</code> or <code>tags</code>, <code>v1Valid</code>, <code>reachable</code>, <code>streaming</code>, <code>limit</code> (up to 50), <code>offset</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Matching cards, best match first</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>get-agent-card</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>slug</code>, or <code>cardUrl</code> (a discovery URL or a directory page URL)</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">The full Agent Card, its validation result and the last discovery check</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>validate-agent-card</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>card</code>: the Agent Card JSON object</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Errors and warnings, each linked to its <a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/rules/">validator rule</a></td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>registry-stats</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">None</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Totals for the directory, per binding and per category</td></tr>
+</tbody></table></div>
+<p class="text-sm leading-relaxed text-[#4F5866]">The validator skill checks the JSON you send. It does not fetch URLs, so download the card first. Text works for the other skills too: <code>get a2acards-registry</code> fetches one card and <code>stats</code> returns the totals.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="rest">
+<h2 id="rest" class="text-xl font-semibold text-[#111418]">Use the HTTP+JSON binding</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">The same request body goes to <code>/a2a/v1/message:send</code>, and the reply is the <code>SendMessageResponse</code> itself, with the agent's reply under <code>message</code>.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-python">import uuid
+import requests
+
+response = requests.post(
+    "https://a2acards.com/a2a/v1/message:send",
+    headers={"Content-Type": "application/a2a+json", "A2A-Version": "1.0"},
+    json={
+        "message": {
+            "messageId": str(uuid.uuid4()),
+            "role": "ROLE_USER",
+            "parts": [{"data": {"skill": "get-agent-card", "slug": "a2acards-registry"}}],
+        }
+    },
+    timeout=30,
+)
+reply = response.json()["message"]
+print(reply["parts"][0]["text"])</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">HTTP+JSON errors use the A2A error envelope, <code>{"error": {"code", "status", "message", "details"}}</code>, with the HTTP status from the A2A error mapping and a <code>google.rpc.ErrorInfo</code> detail whose <code>reason</code> names the A2A error, for example 404 with <code>TASK_NOT_FOUND</code> for an unknown task. JSON-RPC errors carry the same detail in <code>error.data</code>. To call the agent from an A2A SDK, resolve its card first, as in the <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-card-resolver/">A2ACardResolver guide</a>.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="limits">
+<h2 id="limits" class="text-xl font-semibold text-[#111418]">Limits and data</h2>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li>Request bodies are limited to 64 KiB. Text and JSON data parts are accepted; file and URL parts get <code>ContentTypeNotSupportedError</code>.</li>
+<li>Set <code>configuration.acceptedOutputModes</code> to <code>["text/plain"]</code> or <code>["application/json"]</code> to get only one of the two reply parts.</li>
+<li>Results come from the same data as the <a class="font-medium text-[#176345] underline underline-offset-2" href="/directory/">directory</a>, refreshed with each crawl and deploy. Card contents are publisher-supplied, and endpoint ownership is not verified.</li>
+<li>To read the whole registry at once, fetch <a class="font-medium text-[#176345] underline underline-offset-2" href="/registry/summary.json">/registry/summary.json</a> instead of paging through searches.</li>
+</ul>
+</section>
+</article>
