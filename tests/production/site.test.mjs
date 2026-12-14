@@ -23,6 +23,19 @@ test("production assets migrate the app studio and keep the registry discoverabl
     }
   }
 
+  for (const method of ["HEAD", "GET"]) {
+    const alias = await request("/llm.txt", { method });
+    assert.equal(alias.status, 301, `${method} /llm.txt`);
+    const location = alias.headers.get("location");
+    assert.ok(location);
+    assert.equal(new URL(location, origin).href, new URL("/llms.txt", origin).href);
+  }
+
+  const agentGuide = await request("/llms.txt");
+  assert.equal(agentGuide.status, 200);
+  assert.match(agentGuide.headers.get("content-type") ?? "", /^text\/plain\b/);
+  assert.match(await agentGuide.text(), /https:\/\/a2acards\.com\/submit\/agent\.json/);
+
   const home = await request("/");
   assert.equal(home.status, 200);
   const html = await home.text();
