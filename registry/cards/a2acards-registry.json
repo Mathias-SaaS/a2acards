@@ -7,18 +7,23 @@
   "updatedAt": "2026-12-14",
   "card": {
     "name": "A2A Cards Registry",
-    "description": "Open directory of Agent2Agent (A2A) v1.0 Agent Cards. Ask it over A2A to find agents by skill, category, protocol binding, or capability. The full catalog is also published as static JSON at https://a2acards.com/registry/index.json, and cards can be checked with the web validator at https://a2acards.com/validator/.",
+    "description": "Open directory and validator for Agent2Agent (A2A) v1.0 Agent Cards. Ask it over A2A to find agents by skill, category, protocol binding, v1.0 validity and reachability, fetch one card, validate a card, or get directory totals. The full catalog is also published as static JSON at https://a2acards.com/registry/index.json.",
     "version": "0.2.0",
     "provider": {
       "organization": "a2acards.com",
       "url": "https://a2acards.com"
     },
-    "documentationUrl": "https://a2acards.com/llms.txt",
+    "documentationUrl": "https://a2acards.com/guides/call-the-a2acards-agent/",
     "iconUrl": "https://a2acards.com/favicon.svg",
     "supportedInterfaces": [
       {
         "url": "https://a2acards.com/a2a/v1",
         "protocolBinding": "JSONRPC",
+        "protocolVersion": "1.0"
+      },
+      {
+        "url": "https://a2acards.com/a2a/v1",
+        "protocolBinding": "HTTP+JSON",
         "protocolVersion": "1.0"
       }
     ],
@@ -39,10 +44,11 @@
       {
         "id": "discover-agent-cards",
         "name": "Discover A2A Agent Cards",
-        "description": "Search the directory of indexed A2A Agent Cards by skill, category, protocol binding, v1.0 validity, and reachability, and return the matching cards with their discovery URLs.",
+        "description": "Search the directory of indexed A2A Agent Cards by free text and skill tags, and filter by category, protocol binding (JSONRPC, HTTP+JSON, GRPC), A2A v1.0 validity, reachability and streaming. Returns the matching cards with their discovery URLs, up to 50 per page.",
         "tags": [
           "directory",
           "discovery",
+          "search",
           "registry",
           "a2a",
           "agent-card"
@@ -50,7 +56,81 @@
         "examples": [
           "Find A2A agents that support JSONRPC and streaming",
           "List agents in the Data & Research category that pass A2A v1.0 validation",
-          "Which agents have a skill tagged translation?"
+          "Which agents have a skill tagged translation?",
+          "weather forecast binding:jsonrpc v1 reachable"
+        ],
+        "inputModes": [
+          "text/plain",
+          "application/json"
+        ],
+        "outputModes": [
+          "application/json",
+          "text/plain"
+        ]
+      },
+      {
+        "id": "get-agent-card",
+        "name": "Get one Agent Card",
+        "description": "Fetch one directory entry by slug, directory page URL or discovery URL, with the embedded Agent Card, its A2A v1.0 validation result and the last discovery check.",
+        "tags": [
+          "directory",
+          "agent-card",
+          "lookup"
+        ],
+        "examples": [
+          "card a2acards-registry",
+          "Show the card at https://a2acards.com/.well-known/agent-card.json"
+        ],
+        "inputModes": [
+          "text/plain",
+          "application/json"
+        ],
+        "outputModes": [
+          "application/json",
+          "text/plain"
+        ]
+      },
+      {
+        "id": "validate-agent-card",
+        "name": "Validate an A2A v1.0 Agent Card",
+        "description": "Check an Agent Card sent as JSON against the A2A v1.0 rules of the a2acards.com validator, including v0.3 migration issues. Each issue links to its rule page. The agent does not fetch URLs.",
+        "tags": [
+          "validation",
+          "schema",
+          "lint",
+          "a2a-v1"
+        ],
+        "examples": [
+          "Validate this Agent Card (send the card JSON in a data part under \"card\")"
+        ],
+        "inputModes": [
+          "application/json"
+        ],
+        "outputModes": [
+          "application/json",
+          "text/plain"
+        ]
+      },
+      {
+        "id": "registry-stats",
+        "name": "A2A directory statistics",
+        "description": "Count the cards in the directory, how many pass A2A v1.0 validation, how many were reachable at the last crawl, and the totals per protocol binding and category.",
+        "tags": [
+          "stats",
+          "ecosystem",
+          "registry"
+        ],
+        "examples": [
+          "stats",
+          "How many agents pass A2A v1.0 validation?"
+        ],
+        "inputModes": [
+          "text/plain",
+          "application/json"
+        ],
+        "outputModes": [
+          "application/json",
+          "text/plain"
         ]
       }
     ]
