@@ -28,9 +28,13 @@ export function AgentCardTile({ item }: AgentCardTileProps) {
               >
                 {item.mcpUrl ? "MCP only" : item.v1Valid ? "v1.0" : item.specVersion === "0.3-legacy" ? "v0.3" : "mixed"}
               </span>
-              {discoveryStatus === "reachable" && item.health?.latencyMs !== undefined && (
-                <span className="font-mono text-[11px] text-[#0A7C59]">
-                  Discovery {item.health.latencyMs} ms
+              {discoveryStatus === "reachable" && (
+                <span
+                  title="Discovery URL answered on the latest crawl"
+                  className="inline-flex items-center gap-1 font-mono text-[11px] text-[#0A7C59]"
+                >
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#0A7C59]" />
+                  Discovery reachable{item.health?.latencyMs !== undefined ? ` · ${item.health.latencyMs} ms` : ""}
                 </span>
               )}
               {discoveryStatus === "unreachable" && (
