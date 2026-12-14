@@ -36,7 +36,7 @@
 <h2 id="supported-interfaces" class="text-xl font-semibold text-[#111418]">supportedInterfaces</h2>
 <p class="text-sm leading-relaxed text-[#4F5866]">Each entry is an <code>AgentInterface</code>:</p>
 <ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
-<li><code>url</code> (required): the endpoint. HTTPS in production; for gRPC, <code>host:port</code>.</li>
+<li><code>url</code> (required): the endpoint, as an absolute HTTPS URL in production for every binding in v1.0.0, gRPC included.</li>
 <li><code>protocolBinding</code> (required): an open string. The core values are <code>JSONRPC</code>, <code>GRPC</code> and <code>HTTP+JSON</code>.</li>
 <li><code>protocolVersion</code> (required): the A2A version this endpoint speaks, in major.minor form, such as <code>1.0</code>.</li>
 <li><code>tenant</code> (optional): an opaque routing value. When it is set, clients must send it in the <code>tenant</code> field of every request to that interface.</li>
@@ -81,6 +81,6 @@
 <li>Non-MIME values in the mode lists, such as <code>text</code> instead of <code>text/plain</code>.</li>
 <li>Declaring <code>streaming: true</code> without implementing the streaming methods.</li>
 </ul>
-<p class="text-sm leading-relaxed text-[#4F5866]">For complete cards to copy, see <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-agent-card-examples/">A2A Agent Card examples</a>. The normative definition is section 4.4 of the <a class="font-medium text-[#176345] underline underline-offset-2" href="https://a2a-protocol.org/latest/specification/#44-agent-discovery-objects">A2A specification</a>.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">For complete cards to copy, see <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-agent-card-examples/">A2A Agent Card examples</a>. The normative definition is section 4.4 of the <a class="font-medium text-[#176345] underline underline-offset-2" href="https://a2a-protocol.org/v1.0.0/specification/#44-agent-discovery-objects">A2A specification</a>.</p>
 </section>
 </article>

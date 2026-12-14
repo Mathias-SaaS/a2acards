@@ -39,3 +39,34 @@ test("guide content links only to guides that exist", () => {
     }
   }
 });
+
+test("JSON examples in guides parse, and full Agent Cards pass the validator", async () => {
+  const { validateAgentCard } = await import("../src/lib/a2a-validator.js");
+  const decode = (text) =>
+    text.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+  let cards = 0;
+  for (const slug of slugs) {
+    const html = fs.readFileSync(path.join(guidesDir, `${slug}.html`), "utf8");
+    for (const [index, match] of [...html.matchAll(/<code class="language-json">([\s\S]*?)<\/code>/g)].entries()) {
+      const source = decode(match[1]).trim();
+      const label = `${slug} JSON example ${index + 1}`;
+      let value;
+      try {
+        value = JSON.parse(source.startsWith("{") || source.startsWith("[") ? source : `{${source}}`);
+      } catch (error) {
+        assert.fail(`${label} is not valid JSON: ${error.message}`);
+      }
+      const isFullCard = source.startsWith("{") && value && typeof value === "object" && "supportedInterfaces" in value && "name" in value;
+      if (isFullCard) {
+        cards += 1;
+        const result = validateAgentCard(value);
+        assert.deepEqual(
+          result.errors.map((issue) => `${issue.path}: ${issue.message}`),
+          [],
+          `${label} should pass the validator`,
+        );
+      }
+    }
+  }
+  assert.ok(cards >= 3, `expected at least 3 full Agent Card examples, found ${cards}`);
+});

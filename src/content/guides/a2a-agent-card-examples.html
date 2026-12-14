@@ -34,7 +34,7 @@
 
 <section class="space-y-3" aria-labelledby="multi-binding">
 <h2 id="multi-binding" class="text-xl font-semibold text-[#111418]">Several transports with streaming</h2>
-<p class="text-sm leading-relaxed text-[#4F5866]">List every binding you serve in preference order. Clients use the first one they support. Declare <code>streaming</code> only if you implement <code>SendStreamingMessage</code> and <code>SubscribeToTask</code>.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">List every binding you serve in preference order. Clients use the first one they support. Declare <code>streaming</code> only if you implement <code>SendStreamingMessage</code> and <code>SubscribeToTask</code>. The gRPC <code>url</code> uses the absolute HTTPS form from the v1.0.0 <code>AgentInterface</code> definition; drafts after v1.0.0 also describe a <code>hostname:port</code> form for gRPC.</p>
 <pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-json">{
   "name": "Translation Agent",
   "description": "Translates documents and keeps their formatting.",
@@ -47,7 +47,7 @@
   "supportedInterfaces": [
     { "url": "https://translate.language.example/a2a/v1", "protocolBinding": "JSONRPC", "protocolVersion": "1.0" },
     { "url": "https://translate.language.example/a2a/rest", "protocolBinding": "HTTP+JSON", "protocolVersion": "1.0" },
-    { "url": "translate.language.example:443", "protocolBinding": "GRPC", "protocolVersion": "1.0" }
+    { "url": "https://grpc.translate.language.example", "protocolBinding": "GRPC", "protocolVersion": "1.0" }
   ],
   "capabilities": { "streaming": true },
   "defaultInputModes": ["text/plain", "application/pdf"],

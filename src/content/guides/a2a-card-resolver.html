@@ -40,7 +40,8 @@ asyncio.run(main())</code></pre>
 <tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>signature_verifier</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>get_agent_card()</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">A callable that verifies the card's signatures and raises if none is valid.</td></tr>
 </tbody>
 </table></div>
-<p class="text-sm leading-relaxed text-[#4F5866]">If the request fails, the body is not JSON, or it does not match the <code>AgentCard</code> schema, the call raises <code>AgentCardResolutionError</code> from <code>a2a.client</code>.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">If the request fails, returns an HTTP error, or the body is not a JSON object that protobuf can parse into an <code>AgentCard</code>, the call raises <code>AgentCardResolutionError</code> from <code>a2a.client</code>.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">Parsing is not schema validation. The resolver maps older fields, then parses with protobuf <code>ParseDict</code> and ignores unknown fields, and it does not enforce the fields the specification marks as required. A <code>200</code> response holding a JSON object without <code>name</code>, <code>supportedInterfaces</code> or <code>skills</code> can still come back as an <code>AgentCard</code> with empty values. Check the required fields yourself before you rely on the card, or paste the card into the <a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/">validator</a> while you develop.</p>
 </section>
 
 <section class="space-y-3" aria-labelledby="v03">
@@ -50,13 +51,14 @@ asyncio.run(main())</code></pre>
 
 <section class="space-y-3" aria-labelledby="client">
 <h2 id="client" class="text-xl font-semibold text-[#111418]">From card to client</h2>
-<p class="text-sm leading-relaxed text-[#4F5866]">Hand the card to <code>create_client</code>, which picks a transport from <code>supportedInterfaces</code>. You can also pass a base URL straight to <code>create_client</code> and let it resolve the card for you.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">Hand the card to <code>create_client</code>, which picks a transport from <code>supportedInterfaces</code>. With the default <code>ClientConfig</code>, the client only accepts <code>JSONRPC</code>, so a card that offers only <code>HTTP+JSON</code> or <code>GRPC</code> raises <code>ValueError: no compatible transports found</code>. List the bindings your client should accept in <code>supported_protocol_bindings</code>, in your order of preference, as below. gRPC also needs the SDK's gRPC extras and a <code>grpc_channel_factory</code>. You can also pass a base URL straight to <code>create_client</code> and let it resolve the card for you.</p>
 <pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-python"># Run inside an async function, after resolving the card.
 import uuid
-from a2a.client import create_client
+from a2a.client import ClientConfig, create_client
 from a2a.types import Message, Part, Role, SendMessageRequest
 
-client = await create_client(card)
+config = ClientConfig(supported_protocol_bindings=["JSONRPC", "HTTP+JSON"])
+client = await create_client(card, client_config=config)
 request = SendMessageRequest(
     message=Message(
         role=Role.ROLE_USER,

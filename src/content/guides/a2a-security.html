@@ -48,8 +48,13 @@
 <ol class="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
 <li>Read the required schemes from the Agent Card.</li>
 <li>Get credentials out of band, for example an OAuth token from the authorization server.</li>
-<li>Send them on every request in HTTP headers or gRPC metadata, never inside the message body.</li>
+<li>Send them on every request where the scheme says, never inside the message body.</li>
 </ol>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li><strong>API key:</strong> use the declared <code>location</code> and <code>name</code>: an HTTP header, a query parameter or a cookie. On gRPC, send a header key as metadata with the same name in lowercase.</li>
+<li><strong>HTTP auth, OAuth 2.0 and OpenID Connect:</strong> send the token in the <code>Authorization</code> header, for example <code>Authorization: Bearer &lt;token&gt;</code>, or as <code>authorization</code> metadata on gRPC.</li>
+<li><strong>Mutual TLS:</strong> nothing goes in a header. Configure the client certificate and key on your HTTPS or gRPC client so it presents them during the TLS handshake.</li>
+</ul>
 <p class="text-sm leading-relaxed text-[#4F5866]">The server must authenticate every request and then apply its own authorization, which can depend on the skill, the action or OAuth scopes.</p>
 </section>
 
@@ -71,6 +76,6 @@
 <li>Remember that skills and descriptions are claims by the publisher. Send only the data the task needs.</li>
 <li>Validate push notification webhooks and treat agent outputs as untrusted input.</li>
 </ul>
-<p class="text-sm leading-relaxed text-[#4F5866]">Directory listings on this site show the endpoint hosts and schema result for each card, and endpoint ownership is not verified. The normative rules are in sections 7 and 13 of the <a class="font-medium text-[#176345] underline underline-offset-2" href="https://a2a-protocol.org/latest/specification/#7-authentication-and-authorization">A2A specification</a>.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">Directory listings on this site show the endpoint hosts and schema result for each card, and endpoint ownership is not verified. The normative rules are in sections 7 and 13 of the <a class="font-medium text-[#176345] underline underline-offset-2" href="https://a2a-protocol.org/v1.0.0/specification/#7-authentication-and-authorization">A2A specification</a>.</p>
 </section>
 </article>

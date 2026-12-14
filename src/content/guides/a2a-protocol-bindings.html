@@ -19,12 +19,15 @@
 <tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Get task</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>GetTask</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>GET /tasks/{id}</code></td></tr>
 <tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">List tasks</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>ListTasks</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>GET /tasks</code></td></tr>
 <tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Cancel task</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>CancelTask</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>POST /tasks/{id}:cancel</code></td></tr>
-<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Subscribe to task</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>SubscribeToTask</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>/tasks/{id}:subscribe</code> (SSE)</td></tr>
-<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Push notification configs</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>CreateTaskPushNotificationConfig</code>, <code>GetTaskPushNotificationConfig</code>, <code>ListTaskPushNotificationConfigs</code>, <code>DeleteTaskPushNotificationConfig</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>/tasks/{id}/pushNotificationConfigs</code></td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Subscribe to task</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>SubscribeToTask</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>POST /tasks/{id}:subscribe</code> (SSE)</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Create push notification config</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>CreateTaskPushNotificationConfig</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>POST /tasks/{id}/pushNotificationConfigs</code></td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Get push notification config</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>GetTaskPushNotificationConfig</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>GET /tasks/{id}/pushNotificationConfigs/{configId}</code></td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">List push notification configs</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>ListTaskPushNotificationConfigs</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>GET /tasks/{id}/pushNotificationConfigs</code></td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Delete push notification config</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>DeleteTaskPushNotificationConfig</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>DELETE /tasks/{id}/pushNotificationConfigs/{configId}</code></td></tr>
 <tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Get extended Agent Card</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>GetExtendedAgentCard</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>GET /extendedAgentCard</code></td></tr>
 </tbody>
 </table></div>
-<p class="text-sm leading-relaxed text-[#4F5866]">v1.0 JSON-RPC uses these PascalCase names. v0.3 used names like <code>message/send</code> and <code>tasks/get</code>; see the <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-v0-3-to-v1/">migration guide</a>.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">This table follows the method mapping in section 5.3 of the v1.0.0 specification. v1.0 JSON-RPC uses these PascalCase names. v0.3 used names like <code>message/send</code> and <code>tasks/get</code>; see the <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-v0-3-to-v1/">migration guide</a>.</p>
 </section>
 
 <section class="space-y-3" aria-labelledby="json-rpc">
@@ -61,7 +64,7 @@
 
 <section class="space-y-3" aria-labelledby="grpc">
 <h2 id="grpc" class="text-xl font-semibold text-[#111418]">gRPC</h2>
-<p class="text-sm leading-relaxed text-[#4F5866]">The gRPC binding implements the <code>A2AService</code> from the normative <code>a2a.proto</code> over HTTP/2 with TLS. Service parameters are sent as gRPC metadata, such as <code>a2a-version</code>. In the Agent Card, a gRPC interface <code>url</code> is a <code>host:port</code> address, for example <code>agent.example.com:443</code>.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">The gRPC binding implements the <code>A2AService</code> from the normative <code>a2a.proto</code> over HTTP/2 with TLS. Service parameters are sent as gRPC metadata, such as <code>a2a-version</code>. In a v1.0.0 Agent Card, every interface <code>url</code>, gRPC included, is an absolute HTTPS URL in production; the v1.0.0 <code>a2a.proto</code> gives <code>https://grpc.example.com/a2a</code> as an example. Drafts of the specification after v1.0.0 describe a <code>hostname:port</code> form for gRPC, so check which form your client SDK expects.</p>
 </section>
 
 <section class="space-y-3" aria-labelledby="errors">
@@ -76,6 +79,6 @@
 <tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>VersionNotSupportedError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>-32009</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">400</td></tr>
 </tbody>
 </table></div>
-<p class="text-sm leading-relaxed text-[#4F5866]">The full tables are in sections 5.3 and 5.4 of the <a class="font-medium text-[#176345] underline underline-offset-2" href="https://a2a-protocol.org/latest/specification/#53-method-mapping-reference">A2A specification</a>.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">The full tables are in sections 5.3 and 5.4 of the <a class="font-medium text-[#176345] underline underline-offset-2" href="https://a2a-protocol.org/v1.0.0/specification/#53-method-mapping-reference">A2A specification</a>.</p>
 </section>
 </article>
