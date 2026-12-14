@@ -369,7 +369,7 @@ function renderCardPage(entry, related, totalCards, cssHref) {
             <div>
               <img src="/badges/${encodeURIComponent(entry.slug)}.svg" alt="${esc(card.name)} ${cardLabel} badge" height="20" />
             </div>
-            <p class="text-[12px] text-[#4F5866]">The badge shows this card's current A2A v1.0 status and links back to this page. Markdown:</p>
+            <p class="text-[12px] text-[#4F5866]">The badge shows what the latest crawl found: Unreachable if the discovery URL did not respond, MCP only for an MCP-only listing, and otherwise the card's A2A schema state (v1.0 Valid, Partial v1.0, or v0.3 Legacy). It links back to this page. Markdown:</p>
             <pre class="overflow-x-auto rounded border border-[#E2E6EC] bg-[#F7F8FA] p-2.5 font-mono text-[11px] text-[#111418]">${esc(badgeMd)}</pre>
             <p class="text-[12px] text-[#4F5866]">HTML:</p>
             <pre class="overflow-x-auto rounded border border-[#E2E6EC] bg-[#F7F8FA] p-2.5 font-mono text-[11px] text-[#111418]">${esc(badgeHtml)}</pre>

@@ -162,7 +162,7 @@ export function SubmitView() {
           </a>
         </div>
         <p className="mt-4 max-w-2xl text-[13px] leading-relaxed text-[#4F5866]">
-          Once your card is listed, you can show its A2A v1.0 status in your README. Replace{" "}
+          Once your card is listed, you can add its listing badge to your README. It shows whether the discovery URL responded at the latest crawl and, for an A2A card, its schema state. Replace{" "}
           <code>your-slug</code> with the slug from your listing URL.
         </p>
         <pre className="mt-2 overflow-x-auto rounded-md border border-[#BDE0CF] bg-white p-2.5 font-mono text-[11px] text-[#111418]">

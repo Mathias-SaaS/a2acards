@@ -7,7 +7,7 @@ body:
       value: |
         Check the [registry summary](https://a2acards.com/registry/summary.json) and [open issues](https://github.com/stliu/a2acards/issues) for your discovery URL. Use the [Agent Card validator](https://a2acards.com/validator/) to check your card JSON.
 
-        Once your card is listed at `https://a2acards.com/cards/<slug>/`, you can add its status badge to your README:
+        Once your card is listed at `https://a2acards.com/cards/<slug>/`, you can add its listing badge to your README:
         `[![A2A Agent Card](https://a2acards.com/badges/<slug>.svg)](https://a2acards.com/cards/<slug>/)`
   - type: input
     id: card_url
