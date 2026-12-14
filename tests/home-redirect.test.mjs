@@ -12,6 +12,11 @@ function redirectFor(search, hash = "") {
 
 test("old card links go to the static card page only for slugs that have one", () => {
   assert.equal(redirectFor("?card=release-notes", "#skills"), "/cards/release-notes/#skills");
+  // Other parameters, such as attribution, survive; only the consumed card parameter goes.
+  assert.equal(
+    redirectFor("?utm_source=newsletter&card=release-notes&ref=hn", "#skills"),
+    "/cards/release-notes/?utm_source=newsletter&ref=hn#skills"
+  );
   // Well-formed but retired or unknown: keep the directory fallback with the query.
   assert.equal(redirectFor("?card=retired-agent"), "/directory/?card=retired-agent");
   assert.equal(redirectFor("?card=..%2Fetc"), "/directory/?card=..%2Fetc");
