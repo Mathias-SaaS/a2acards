@@ -66,6 +66,24 @@ test("production assets migrate the app studio and keep the registry discoverabl
   assert.equal((await newsIndex.json()).schemaVersion, 1);
   assert.match(xml, /<loc>https:\/\/a2acards\.com\/news\/<\/loc>/);
 
+  const fullGuide = await request("/llms-full.txt");
+  assert.equal(fullGuide.status, 200);
+  assert.match(fullGuide.headers.get("content-type") ?? "", /^text\/plain\b/);
+  assert.match(await fullGuide.text(), /# Every listed agent/);
+
+  for (const route of [
+    "/cards/a2acards-registry.md",
+    "/categories/coding-dev.md",
+    "/guides/publish-a2a-agent-card.md",
+  ]) {
+    const markdown = await request(route);
+    assert.equal(markdown.status, 200, route);
+    assert.match(markdown.headers.get("content-type") ?? "", /^text\/markdown\b/, route);
+    assert.match(await markdown.text(), /^# /, route);
+  }
+  const cardPage = await (await request("/cards/a2acards-registry/")).text();
+  assert.match(cardPage, /<link rel="alternate" type="text\/markdown" href="\/cards\/a2acards-registry\.md"/);
+
   for (const route of ["/directory/", "/guides/", "/guides/what-is-a2a/", "/registry/index.json", "/.well-known/agent-card.json"]) {
     assert.equal((await request(route)).status, 200, route);
   }
