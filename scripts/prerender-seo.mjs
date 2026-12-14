@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { homeRedirectScript } from "./home-redirect.mjs";
 import path from "node:path";
 import { extractInterfaces, validateAgentCard } from "../src/lib/a2a-validator.js";
 import { safeHttpUrl } from "../src/lib/listing-trust.js";
@@ -334,6 +335,7 @@ function renderCardPage(entry, related, totalCards, cssHref) {
   const facts = cardFacts(entry, validation);
   const { title, description } = cardMeta(facts, card.description);
   const badgeMd = `[![${cardLabel}](${SITE_ORIGIN}/badges/${entry.slug}.svg)](${canonicalUrl})`;
+  const badgeHtml = `<a href="${canonicalUrl}"><img src="${SITE_ORIGIN}/badges/${entry.slug}.svg" alt="${cardLabel}" height="20"></a>`;
   const formattedJson = JSON.stringify(card, null, 2);
 
   const jsonLd = cardJsonLd({
@@ -519,7 +521,10 @@ function renderCardPage(entry, related, totalCards, cssHref) {
             <div>
               <img src="/badges/${encodeURIComponent(entry.slug)}.svg" alt="${esc(card.name)} ${cardLabel} badge" height="20" />
             </div>
+            <p class="text-[12px] text-[#4F5866]">The badge shows what the latest crawl found: Unreachable if the discovery URL did not respond, MCP only for an MCP-only listing, and otherwise the card's A2A schema state (v1.0 Valid, Partial v1.0, or v0.3 Legacy). It links back to this page. Markdown:</p>
             <pre class="overflow-x-auto rounded border border-[#E2E6EC] bg-[#F7F8FA] p-2.5 font-mono text-[11px] text-[#111418]">${esc(badgeMd)}</pre>
+            <p class="text-[12px] text-[#4F5866]">HTML:</p>
+            <pre class="overflow-x-auto rounded border border-[#E2E6EC] bg-[#F7F8FA] p-2.5 font-mono text-[11px] text-[#111418]">${esc(badgeHtml)}</pre>
           </section>
 
           ${
@@ -806,11 +811,33 @@ function renderCategoryPage(category, catSlug, items, totalCards, cssHref) {
 }
 
 function renderStatsPage(fullIndex, cssHref) {
+  const description = "Dated results from the public Agent Card registry, with measured discovery URL reachability, v1.0 schema checks and declared protocol bindings.";
   return renderStaticShell({
     title: "A2A Agent Card Discovery and Adoption Report | a2acards.com",
-    description: "Dated results from the public Agent Card registry, with measured discovery URL reachability, v1.0 schema checks and declared protocol bindings.",
+    description,
     canonicalUrl: `${SITE_ORIGIN}/stats/`,
     cssHref,
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "Dataset",
+      "@id": `${SITE_ORIGIN}/stats/#dataset`,
+      name: "A2A Agent Card Ecosystem Report",
+      description,
+      url: `${SITE_ORIGIN}/stats/`,
+      keywords: ["A2A", "Agent2Agent", "Agent Card", "AI agents", "interoperability"],
+      isAccessibleForFree: true,
+      creator: { "@type": "Organization", name: "A2A Cards", url: `${SITE_ORIGIN}/` },
+      variableMeasured: [
+        "Indexed Agent Cards",
+        "A2A v1.0 validator passes",
+        "Reachable discovery URLs",
+        "Declared protocol bindings",
+      ],
+      distribution: [
+        { "@type": "DataDownload", encodingFormat: "application/json", contentUrl: `${SITE_ORIGIN}/registry/summary.json` },
+        { "@type": "DataDownload", encodingFormat: "application/json", contentUrl: `${SITE_ORIGIN}/registry/index.json` },
+      ],
+    },
     bodyHtml: renderPageLayout(fullIndex.total, "stats", renderStatsContent(fullIndex)),
   });
 }
@@ -926,7 +953,7 @@ function main() {
   });
 
   const homeDescription =
-    "Browse public Agent2Agent Agent Cards by category, learn how A2A discovery works, and find the registry JSON and submission contract for your agent.";
+    "A2A Cards is an open directory of public Agent2Agent (A2A) Agent Cards with a v1.0 validator, registry JSON, and a submission contract for your agent.";
   // News: one Markdown file per article in src/content/news/ (see its README.md).
   const articles = loadArticles();
   const homeTemplate = fs.readFileSync(path.join(rootDir, "src", "content", "home.html"), "utf8");
@@ -935,35 +962,23 @@ function main() {
   fs.writeFileSync(
     indexPath,
     renderStaticShell({
-      title: "Explore the A2A Agent Directory | a2acards.com",
+      title: "A2A Cards: A2A Agent Card Directory and Validator | a2acards.com",
       description: homeDescription,
       canonicalUrl: `${SITE_ORIGIN}/`,
       cssHref,
       jsonLd: {
         "@context": "https://schema.org",
         "@type": "WebSite",
-        name: "a2acards.com",
+        "@id": `${SITE_ORIGIN}/#website`,
+        name: "A2A Cards",
+        alternateName: "a2acards.com",
         url: `${SITE_ORIGIN}/`,
         description: homeDescription,
       },
       headHtml: `${bingVerification}
     <link rel="alternate" type="text/plain" href="/llms.txt" title="Agent guide" />
     <link rel="alternate" type="application/json" href="/submit/agent.json" title="Agent Card submission contract" />
-    <script type="module">
-      const params = new URLSearchParams(location.search);
-      const tab = params.get("tab");
-      const destinations = new Map([
-        ["directory", "/directory/"],
-        ["validator", "/validator/"],
-        ["submit", "/submit/"],
-      ]);
-      const destination = destinations.get(tab) ?? (params.get("card") ? "/directory/" : null);
-      if (destination) {
-        params.delete("tab");
-        const search = params.size ? "?" + params.toString() : "";
-        location.replace(destination + search + location.hash);
-      }
-    </script>`,
+    <script type="module">${homeRedirectScript(fullIndex.entries.map((entry) => entry.slug))}</script>`,
       bodyHtml: renderPageLayout(fullIndex.total, "home", `<main class="w-full flex-1">${homeHtml}</main>`),
     }),
     "utf8"
