@@ -44,6 +44,10 @@ test("production assets migrate the app studio and keep the registry discoverabl
   assert.match(html.match(/<footer\b[\s\S]*?<\/footer>/)?.[0] ?? "", studioLink);
   assert.doesNotMatch(html, /href="\/apps\/?"/);
 
+  for (const route of ["/validator/rules/", "/validator/rules/interfaces-required/"]) {
+    assert.equal((await request(route)).status, 200, route);
+  }
+
   const sitemap = await request("/sitemap.xml");
   assert.equal(sitemap.status, 200);
   const xml = await sitemap.text();
@@ -68,7 +72,7 @@ test("production assets migrate the app studio and keep the registry discoverabl
   const cardPage = await (await request("/cards/a2acards-registry/")).text();
   assert.match(cardPage, /<link rel="alternate" type="text\/markdown" href="\/cards\/a2acards-registry\.md"/);
 
-  for (const route of ["/directory/", "/registry/index.json", "/.well-known/agent-card.json"]) {
+  for (const route of ["/directory/", "/guides/", "/guides/what-is-a2a/", "/registry/index.json", "/.well-known/agent-card.json"]) {
     assert.equal((await request(route)).status, 200, route);
   }
   assert.equal((await request("/apps/missing/")).status, 404);

@@ -119,7 +119,9 @@ test("every checked-in guide converts to non-empty Markdown", () => {
     const md = guideHtmlToMarkdown(ORIGIN, fs.readFileSync(path.join(dir, file), "utf8"));
     assert.match(md, /^# \S/, file);
     assert.ok(md.includes("## "), file);
-    assert.doesNotMatch(md, /<[a-z][^>]*>/i, `${file} leaked an HTML tag`);
+    // Angle brackets inside fenced code or code spans are example text, not tags.
+    const prose = md.replace(/^```[\s\S]*?^```$/gm, "").replace(/`[^`\n]*`/g, "");
+    assert.doesNotMatch(prose, /<[a-z][^>]*>/i, `${file} leaked an HTML tag`);
   }
 });
 
@@ -173,4 +175,40 @@ test("gRPC-only cards keep their advertised host:port target", () => {
   }, "coding-dev");
   assert.match(md, /- GRPC, A2A 1\.0: `grpc\.example\.com:443`/);
   assert.doesNotMatch(md, /- GRPC[^\n]*not given/);
+});
+
+test("malformed bracketed gRPC hosts are not shown as endpoints", () => {
+  for (const target of ["[zz::1]:443", "[1:2:3:4:5:6:7:8:9]:443"]) {
+    assert.equal(isGrpcTarget(target), false, target);
+    const md = renderCardMarkdown(ORIGIN, {
+      ...entry,
+      card: { ...entry.card, supportedInterfaces: [{ url: target, protocolBinding: "GRPC" }] },
+    }, "coding-dev");
+    assert.match(md, /- GRPC[^\n]*: not given/);
+    assert.equal(md.includes(target), false);
+  }
+  assert.equal(isGrpcTarget("[::1]:443"), true);
+});
+
+test("MCP-only listings report the A2A schema as not applicable", () => {
+  const mcp = {
+    slug: "fork",
+    category: "Coding & Dev",
+    cardUrl: "https://fork.example/.well-known/mcp.json",
+    mcpUrl: "https://fork.example/mcp",
+    v1Valid: false,
+    errorCount: 0,
+    warningCount: 0,
+    trust: { a2aSchema: "not_applicable", endpointOwnership: "not_verified" },
+    card: { name: "Fork", description: "An MCP server." },
+  };
+  const md = renderCardMarkdown(ORIGIN, mcp, "coding-dev");
+  assert.match(md, /- Passes A2A v1\.0 schema: not applicable \(MCP listing\)/);
+  assert.doesNotMatch(md, /0 errors/);
+  const category = renderCategoryMarkdown(ORIGIN, "Coding & Dev", "coding-dev", [mcp]);
+  assert.match(category, /\(MCP, A2A schema not applicable\)/);
+  assert.doesNotMatch(category, /not v1\.0 valid/);
+  const full = renderLlmsFullTxt({ origin: ORIGIN, llmsTxt: "# a2acards.com\n", guideMarkdown: [], entries: [mcp], generatedAt: "2026-12-14" });
+  assert.match(full, /A2A schema not applicable/);
+  assert.doesNotMatch(full, /not v1\.0 valid/);
 });

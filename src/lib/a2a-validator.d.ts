@@ -2,6 +2,8 @@ export declare const CORE_PROTOCOL_BINDINGS: readonly string[];
 export declare const REGISTRY_CATEGORIES: readonly string[];
 
 export interface ValidationIssue {
+  /** Stable rule id, documented at /validator/rules/<rule>/. Set on Agent Card checks. */
+  rule?: string;
   path: string;
   message: string;
   severity: "error" | "warning";
@@ -28,6 +30,8 @@ export interface RegistryValidationResult {
   warnings: ValidationIssue[];
 }
 
+export declare function isGrpcHostPort(value: unknown): boolean;
+export declare function parseGrpcTarget(value: unknown): { host: string; port: number } | null;
 export declare function extractInterfaces(card: Record<string, unknown>): NormalizedInterface[];
 export declare function isRecognizableAgentCard(input: unknown): boolean;
 export declare function validateAgentCard(input: unknown): CardValidationResult;

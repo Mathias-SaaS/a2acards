@@ -1,0 +1,82 @@
+<article class="mx-auto max-w-3xl space-y-8">
+  <header class="space-y-3 border-b border-[#E2E6EC] pb-6">
+    <h1 class="text-3xl font-semibold leading-tight text-[#111418] sm:text-4xl">A2A security and authentication</h1>
+    <p class="text-base leading-relaxed text-[#4F5866]">How A2A v1.0 agents declare authentication in the Agent Card, how clients send credentials, and what to check before you trust a remote agent. Covers <code>securitySchemes</code>, <code>securityRequirements</code>, extended cards, in-task authorization and card signatures.</p>
+  </header>
+
+<section class="space-y-3" aria-labelledby="transport">
+<h2 id="transport" class="text-xl font-semibold text-[#111418]">Start with TLS</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Production A2A endpoints must use encrypted transport: HTTPS for the HTTP bindings and TLS for gRPC. Clients should verify the server's certificate. The <a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/">validator</a> warns when a card declares a plain <code>http://</code> endpoint outside localhost.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="security-schemes">
+<h2 id="security-schemes" class="text-xl font-semibold text-[#111418]">Declare schemes with securitySchemes</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]"><code>securitySchemes</code> is a map from a name you choose to a scheme object. Each scheme object contains exactly one of these types:</p>
+<div class="overflow-x-auto rounded-lg border border-[#E2E6EC]"><table class="w-full border-collapse text-left text-sm">
+<thead><tr><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Key</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Use it for</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Main fields</th></tr></thead>
+<tbody>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>apiKeySecurityScheme</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">A static API key</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>location</code> (<code>header</code>, <code>query</code> or <code>cookie</code>), <code>name</code></td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>httpAuthSecurityScheme</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">HTTP authentication such as Bearer tokens</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>scheme</code> (for example <code>Bearer</code>), optional <code>bearerFormat</code></td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>oauth2SecurityScheme</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">OAuth 2.0</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>flows</code> with one of <code>authorizationCode</code>, <code>clientCredentials</code> or <code>deviceCode</code>; optional <code>oauth2MetadataUrl</code></td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>openIdConnectSecurityScheme</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">OpenID Connect</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>openIdConnectUrl</code> (the discovery document)</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>mtlsSecurityScheme</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Mutual TLS</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">optional <code>description</code></td></tr>
+</tbody>
+</table></div>
+<p class="text-sm leading-relaxed text-[#4F5866]">The implicit and password OAuth flows are deprecated in v1.0. Use authorization code with PKCE, client credentials, or device code.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-json">"securitySchemes": {
+  "bearer": {
+    "httpAuthSecurityScheme": { "scheme": "Bearer", "bearerFormat": "JWT" }
+  },
+  "partner-key": {
+    "apiKeySecurityScheme": { "location": "header", "name": "X-API-Key" }
+  }
+}</code></pre>
+</section>
+
+<section class="space-y-3" aria-labelledby="security-requirements">
+<h2 id="security-requirements" class="text-xl font-semibold text-[#111418]">Require schemes with securityRequirements</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]"><code>securityRequirements</code> lists the combinations a client can use. Each entry maps scheme names to the scopes needed, written as <code>{"list": [...]}</code>. Skills can add their own <code>securityRequirements</code> when one skill needs more than the rest.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-json">"securityRequirements": [
+  { "schemes": { "bearer": { "list": [] } } },
+  { "schemes": { "partner-key": { "list": [] } } }
+]</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">v0.3 cards used a field named <code>security</code> with a plain map of scopes. SDKs such as the Python <code>a2a-sdk</code> convert it when they read an older card, but new cards should use <code>securityRequirements</code>.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="sending-credentials">
+<h2 id="sending-credentials" class="text-xl font-semibold text-[#111418]">How clients send credentials</h2>
+<ol class="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li>Read the required schemes from the Agent Card.</li>
+<li>Get credentials out of band, for example an OAuth token from the authorization server.</li>
+<li>Send them on every request where the scheme says, never inside the message body.</li>
+</ol>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li><strong>API key:</strong> use the declared <code>location</code> and <code>name</code>: an HTTP header, a query parameter or a cookie. On gRPC, send a header key as metadata with the same name in lowercase.</li>
+<li><strong>HTTP auth, OAuth 2.0 and OpenID Connect:</strong> send the token in the <code>Authorization</code> header, for example <code>Authorization: Bearer &lt;token&gt;</code>, or as <code>authorization</code> metadata on gRPC.</li>
+<li><strong>Mutual TLS:</strong> nothing goes in a header. Configure the client certificate and key on your HTTPS or gRPC client so it presents them during the TLS handshake.</li>
+</ul>
+<p class="text-sm leading-relaxed text-[#4F5866]">The server must authenticate every request and then apply its own authorization, which can depend on the skill, the action or OAuth scopes.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="extended-card">
+<h2 id="extended-card" class="text-xl font-semibold text-[#111418]">Extended Agent Card</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">A public card can hide details that only authenticated clients should see. Set <code>capabilities.extendedAgentCard</code> to <code>true</code> and implement <code>GetExtendedAgentCard</code>. The call must be authenticated with a scheme from the public card, and can return extra skills or configuration. Do not put secrets or internal URLs in it.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="in-task-auth">
+<h2 id="in-task-auth" class="text-xl font-semibold text-[#111418]">Authorization during a task</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">If an agent needs extra authorization partway through a task, such as a token for a downstream API or a human approval, it sets the task to <code>TASK_STATE_AUTH_REQUIRED</code> with a status message that explains what is needed. The client then provides it, delegates it, or rejects the request, and keeps following the task by streaming, push notifications or polling.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">By default the credential goes to the agent out of band, over a secure channel such as HTTPS, not as an ordinary task message. Passing a credential inside the A2A conversation is only allowed when the two sides have negotiated it out of band or through an extension, and it exposes the credential to every agent in a chain of tasks. See section 7.6 of the <a class="font-medium text-[#176345] underline underline-offset-2" href="https://a2a-protocol.org/v1.0.0/specification/#763-in-task-authorization-security-considerations">A2A v1.0.0 specification</a>.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="trust">
+<h2 id="trust" class="text-xl font-semibold text-[#111418]">Before you trust a remote agent</h2>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li>Check that the card is served from the domain you expect, over HTTPS.</li>
+<li>Verify card signatures when present. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/sign-a2a-agent-card/">How to sign an A2A Agent Card</a>.</li>
+<li>Remember that skills and descriptions are claims by the publisher. Send only the data the task needs.</li>
+<li>Validate push notification webhooks and treat agent outputs as untrusted input.</li>
+</ul>
+<p class="text-sm leading-relaxed text-[#4F5866]">Directory listings on this site show the endpoint hosts and schema result for each card, and endpoint ownership is not verified. The normative rules are in sections 7 and 13 of the <a class="font-medium text-[#176345] underline underline-offset-2" href="https://a2a-protocol.org/v1.0.0/specification/#7-authentication-and-authorization">A2A specification</a>.</p>
+</section>
+</article>

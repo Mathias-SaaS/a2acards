@@ -1,0 +1,78 @@
+<article class="mx-auto max-w-3xl space-y-8">
+  <header class="space-y-3 border-b border-[#E2E6EC] pb-6">
+    <h1 class="text-3xl font-semibold leading-tight text-[#111418] sm:text-4xl">How to sign an A2A Agent Card</h1>
+    <p class="text-base leading-relaxed text-[#4F5866]">A2A v1.0 lets publishers sign their Agent Card with a JSON Web Signature (JWS), so clients can check that the card was not changed and came from the expected key. This guide walks through canonicalization, the signature format, and verification, with a Python example using the official SDK.</p>
+  </header>
+
+<section class="space-y-3" aria-labelledby="why-sign">
+<h2 id="why-sign" class="text-xl font-semibold text-[#111418]">Why sign a card</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">An Agent Card tells clients where to send prompts, files and credentials. If someone can alter the card in transit or on a mirror, they can redirect that traffic. A signature lets a client confirm the card's content matches what the key holder published. Signing is optional in the specification, and clients should verify at least one signature before trusting a signed card.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="canonicalize">
+<h2 id="canonicalize" class="text-xl font-semibold text-[#111418]">Step 1: canonicalize the card</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Signer and verifier must hash exactly the same bytes. A2A uses the JSON Canonicalization Scheme (JCS, RFC 8785):</p>
+<ol class="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li>Remove the <code>signatures</code> field.</li>
+<li>Drop fields that hold default values, unless the field is required or was explicitly set as an optional field. For example, an empty <code>extensions</code> array is removed, while an explicit <code>"streaming": false</code> stays.</li>
+<li>Serialize with JCS: keys sorted, no insignificant whitespace, standard number and string forms.</li>
+</ol>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-json">{"capabilities":{"pushNotifications":false,"streaming":false},"defaultInputModes":["text/plain"],"defaultOutputModes":["text/plain"],"description":"An example agent that echoes messages.","name":"Example Agent","skills":[{"description":"Echoes the input.","id":"echo","name":"Echo","tags":["echo"]}],"supportedInterfaces":[{"protocolBinding":"JSONRPC","protocolVersion":"1.0","url":"https://example.com/a2a/v1"}],"version":"1.0.0"}</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">This canonical example comes from section 8.4.1 of the specification.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="sign">
+<h2 id="sign" class="text-xl font-semibold text-[#111418]">Step 2: build the protected header and sign</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">The protected header must include <code>alg</code> (for example <code>ES256</code>), <code>kid</code> (the key ID), and should set <code>typ</code> to <code>JOSE</code>. It may include <code>jku</code>, the URL of a JSON Web Key Set that holds the public key.</p>
+<ol class="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li>Base64url-encode the header JSON. This is the <code>protected</code> value.</li>
+<li>Sign <code>BASE64URL(header) + "." + BASE64URL(canonical payload)</code> with your private key.</li>
+<li>Encode the signature as JWS expects and base64url-encode it without padding. This is the <code>signature</code> value.</li>
+</ol>
+<p class="text-sm leading-relaxed text-[#4F5866]">For <code>ES256</code>, the JWS signature is the 64-byte concatenation of the <code>R</code> and <code>S</code> values, each padded to 32 bytes (RFC 7518, section 3.4). Most general-purpose ECDSA APIs, such as OpenSSL or Python's <code>cryptography</code>, return a DER-encoded signature instead, and verifiers reject that. Convert it to <code>R || S</code>, or let a JOSE library such as <code>jwcrypto</code>, <code>PyJWT</code> or <code>jose</code> do the signing and encoding. The Python SDK helpers below already do this.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">Add an object with <code>protected</code> and <code>signature</code> (and an optional unprotected <code>header</code> object) to the card's <code>signatures</code> array. Several signatures can coexist, which helps with key rotation.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="python">
+<h2 id="python" class="text-xl font-semibold text-[#111418]">Signing with the Python SDK</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">The official <code>a2a-sdk</code> package (version 1.4.1 at the time of writing) ships helpers in <code>a2a.utils.signing</code> that canonicalize the card for you. Install the signing extras with <code>pip install "a2a-sdk[signing,encryption]"</code>.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-python">import copy
+from cryptography.hazmat.primitives.asymmetric import ec
+from a2a.utils.signing import create_agent_card_signer
+
+private_key = ec.generate_private_key(ec.SECP256R1())  # load your real key instead
+
+signer = create_agent_card_signer(
+    signing_key=private_key,
+    protected_header={
+        "alg": "ES256",
+        "typ": "JOSE",
+        "kid": "key-1",
+        "jku": "https://agent.example.com/.well-known/jwks.json",
+    },
+)
+# The signer appends to card.signatures in place, so sign a copy.
+signed_card = signer(copy.deepcopy(agent_card))</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">Publish the matching public key in the JWKS document at the <code>jku</code> URL.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="verify">
+<h2 id="verify" class="text-xl font-semibold text-[#111418]">Step 3: verify on the client</h2>
+<ol class="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li>Take a signature from <code>signatures</code> and decode its protected header.</li>
+<li>Get the public key by <code>kid</code> from a key store you trust. Do not trust a <code>jku</code> just because the card names it: the header is part of the card you are trying to verify, so only accept JWKS URLs you have pinned in configuration.</li>
+<li>Rebuild the canonical payload from the received card, as in step 1.</li>
+<li>Verify the signature, accept only the algorithms you expect, and reject expired or revoked keys.</li>
+</ol>
+<p class="text-sm leading-relaxed text-[#4F5866]">In Python, <code>create_signature_verifier(key_provider, algorithms=["ES256"])</code> returns a callable you can pass as <code>signature_verifier</code> to <code>A2ACardResolver.get_agent_card()</code>. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-card-resolver/">Fetch an Agent Card with A2ACardResolver</a>.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="references">
+<h2 id="references" class="text-xl font-semibold text-[#111418]">References</h2>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li>Section 8.4 of the <a class="font-medium text-[#176345] underline underline-offset-2" href="https://a2a-protocol.org/v1.0.0/specification/#84-agent-card-signing">A2A specification</a> (Agent Card signing).</li>
+<li>RFC 7515 (JSON Web Signature) and RFC 8785 (JSON Canonicalization Scheme).</li>
+<li>The signing sample in the <a class="font-medium text-[#176345] underline underline-offset-2" href="https://github.com/a2aproject/a2a-python">a2a-python repository</a>.</li>
+</ul>
+</section>
+</article>

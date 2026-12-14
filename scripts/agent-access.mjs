@@ -10,7 +10,7 @@
 // of Markdown syntax that could form links, headings, or HTML, and labelled
 // as publisher-supplied.
 
-import { extractInterfaces } from "../src/lib/a2a-validator.js";
+import { extractInterfaces, parseGrpcTarget } from "../src/lib/a2a-validator.js";
 import { safeHttpUrl } from "../src/lib/listing-trust.js";
 
 const MAX_TEXT = 600;
@@ -48,14 +48,9 @@ function codeUrl(value) {
   return url ? `\`${url}\`` : "not given";
 }
 
-// Same rule as isGrpcHostPort in the validator (#92): A2A v1.0 lets a gRPC
-// interface give "hostname:port" (optionally "dns:///hostname:port").
-const GRPC_HOST_PORT_RE = /^(?:dns:\/\/\/)?(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|\[[0-9A-Fa-f:.]+\]):(\d{1,5})$/;
-
+/** A gRPC target the validator accepts (A2A v1.0 allows "hostname:port"). */
 export function isGrpcTarget(value) {
-  if (typeof value !== "string") return false;
-  const match = GRPC_HOST_PORT_RE.exec(value.trim());
-  return Boolean(match) && Number(match[1]) > 0 && Number(match[1]) <= 65535;
+  return parseGrpcTarget(value) !== null;
 }
 
 /** An interface endpoint: an HTTP(S) URL, or a gRPC target shown as an unlinked literal. */
@@ -78,6 +73,14 @@ function organizationOf(entry) {
   } catch {
     return inertText(entry.slug, 120);
   }
+}
+
+/** Schema state as the listing shows it: MCP listings have no A2A schema to pass. */
+function schemaState(entry) {
+  const state = entry.trust?.a2aSchema;
+  if (state === "valid" || state === "invalid" || state === "not_applicable") return state;
+  if (entry.mcpUrl) return "not_applicable";
+  return entry.v1Valid === true ? "valid" : "invalid";
 }
 
 /** Cards that fail the schema can still be indexed, so modes may not be an array. */
@@ -114,7 +117,9 @@ export function renderCardMarkdown(origin, entry, categorySlug) {
     `- Category: [${inertText(entry.category, 60)}](${origin}/categories/${categorySlug}/)`,
     `- Card version: ${inertText(card.version || "not given", 40)}`,
     `- A2A spec version: ${plain(entry.specVersion, "unknown")}`,
-    `- Passes A2A v1.0 schema: ${entry.v1Valid ? "yes" : "no"} (${Number(entry.errorCount) || 0} errors, ${Number(entry.warningCount) || 0} warnings)`,
+    schemaState(entry) === "not_applicable"
+      ? "- Passes A2A v1.0 schema: not applicable (MCP listing)"
+      : `- Passes A2A v1.0 schema: ${schemaState(entry) === "valid" ? "yes" : "no"} (${Number(entry.errorCount) || 0} errors, ${Number(entry.warningCount) || 0} warnings)`,
     `- Discovery check: ${plain(health.status || trust.discovery?.status, "unknown")}${health.lastCheckedAt ? ` at ${plain(health.lastCheckedAt, "unknown")}` : ""}`,
     `- Endpoint ownership: ${plain(trust.endpointOwnership, "not_verified")}`,
     "",
@@ -188,7 +193,7 @@ function cardIndexLine(origin, entry) {
     : [...new Set(extractInterfaces(card).map((i) => i.protocolBinding).filter(Boolean))];
   const facts = [
     bindings.length ? bindings.map((b) => inertText(b, 30)).join("+") : "no interface",
-    entry.v1Valid ? "v1.0 valid" : "not v1.0 valid",
+    { valid: "v1.0 valid", invalid: "not v1.0 valid", not_applicable: "A2A schema not applicable" }[schemaState(entry)],
   ].join(", ");
   return `- [${inertText(card.name || entry.slug, 120)}](${cardMarkdownUrl(origin, entry.slug)}) (${facts}): ${inertText(card.description || "", 200)}`;
 }
