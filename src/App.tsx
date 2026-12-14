@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { Bell, CheckCircle2, ChevronLeft, ChevronRight, Radio, Search, Signature, X } from "lucide-react";
+import { Bell, CheckCircle2, ChevronLeft, ChevronRight, Globe, Radio, Search, Signature, X } from "lucide-react";
 import summaryData from "./generated/registry-summary.json";
 import { CORE_PROTOCOL_BINDINGS, REGISTRY_CATEGORIES } from "./lib/a2a-schema";
 import type { RegistryCategory, RegistrySummaryIndex, RegistrySummaryItem } from "./lib/a2a-schema";
@@ -21,7 +21,49 @@ const TAB_PATHS: Record<AppTab, string> = {
   submit: "/submit/",
 };
 
-function readInitialState(): { tab: AppTab; cardSlug: string | null } {
+interface DirectoryFilters {
+  q: string;
+  category: "All" | RegistryCategory;
+  binding: string | null;
+  v1: boolean;
+  reachable: boolean;
+  streaming: boolean;
+  push: boolean;
+  signed: boolean;
+  page: number;
+}
+
+const FLAG_PARAMS = ["v1", "reachable", "streaming", "push", "signed"] as const;
+
+function readDirectoryFilters(params: URLSearchParams): DirectoryFilters {
+  const category = params.get("category");
+  const binding = params.get("binding");
+  const page = Number.parseInt(params.get("page") ?? "", 10);
+  return {
+    q: (params.get("q") ?? "").slice(0, 200),
+    category: REGISTRY_CATEGORIES.includes(category as RegistryCategory) ? (category as RegistryCategory) : "All",
+    binding: binding && (CORE_PROTOCOL_BINDINGS as readonly string[]).includes(binding) ? binding : null,
+    v1: params.get("v1") === "1",
+    reachable: params.get("reachable") === "1",
+    streaming: params.get("streaming") === "1",
+    push: params.get("push") === "1",
+    signed: params.get("signed") === "1",
+    page: Number.isFinite(page) && page > 1 ? page : 1,
+  };
+}
+
+function writeDirectoryFilters(params: URLSearchParams, filters: DirectoryFilters) {
+  const q = filters.q.trim();
+  if (q) params.set("q", q);
+  if (filters.category !== "All") params.set("category", filters.category);
+  if (filters.binding) params.set("binding", filters.binding);
+  for (const flag of FLAG_PARAMS) {
+    if (filters[flag]) params.set(flag, "1");
+  }
+  if (filters.page > 1) params.set("page", String(filters.page));
+}
+
+function readInitialState(): { tab: AppTab; cardSlug: string | null; filters: DirectoryFilters } {
   const pathname = window.location.pathname.replace(/\/+$/, "");
   const params = new URLSearchParams(window.location.search);
   const rawTab = params.get("tab");
@@ -32,21 +74,22 @@ function readInitialState(): { tab: AppTab; cardSlug: string | null } {
   else if ((!pathname || pathname === "/index.html") && !cardSlug && rawTab !== "directory") {
     tab = "home";
   }
-  return { tab, cardSlug };
+  return { tab, cardSlug, filters: readDirectoryFilters(params) };
 }
 
 export function App() {
   const initial = useMemo(() => readInitialState(), []);
   const [activeTab, setActiveTab] = useState<AppTab>(initial.tab);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(initial.filters.q);
   const deferredSearch = useDeferredValue(searchQuery);
-  const [selectedCategory, setSelectedCategory] = useState<"All" | RegistryCategory>("All");
-  const [selectedBinding, setSelectedBinding] = useState<string | null>(null);
-  const [onlyV1Valid, setOnlyV1Valid] = useState(false);
-  const [onlyStreaming, setOnlyStreaming] = useState(false);
-  const [onlyPush, setOnlyPush] = useState(false);
-  const [onlySigned, setOnlySigned] = useState(false);
-  const [page, setPage] = useState(1);
+  const [selectedCategory, setSelectedCategory] = useState<"All" | RegistryCategory>(initial.filters.category);
+  const [selectedBinding, setSelectedBinding] = useState<string | null>(initial.filters.binding);
+  const [onlyV1Valid, setOnlyV1Valid] = useState(initial.filters.v1);
+  const [onlyReachable, setOnlyReachable] = useState(initial.filters.reachable);
+  const [onlyStreaming, setOnlyStreaming] = useState(initial.filters.streaming);
+  const [onlyPush, setOnlyPush] = useState(initial.filters.push);
+  const [onlySigned, setOnlySigned] = useState(initial.filters.signed);
+  const [page, setPage] = useState(initial.filters.page);
   const [validatorJson, setValidatorJson] = useState(VALIDATOR_PRESETS.minimalV1.json);
   const [selectedItem, setSelectedItem] = useState<RegistrySummaryItem | null>(() => {
     if (!initial.cardSlug) return null;
@@ -56,6 +99,19 @@ export function App() {
   useEffect(() => {
     const basePath = TAB_PATHS[activeTab];
     const params = new URLSearchParams();
+    if (activeTab === "directory") {
+      writeDirectoryFilters(params, {
+        q: deferredSearch,
+        category: selectedCategory,
+        binding: selectedBinding,
+        v1: onlyV1Valid,
+        reachable: onlyReachable,
+        streaming: onlyStreaming,
+        push: onlyPush,
+        signed: onlySigned,
+        page,
+      });
+    }
     if (selectedItem) {
       params.set("card", selectedItem.slug);
     }
@@ -64,11 +120,37 @@ export function App() {
     if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
       window.history.replaceState(null, "", nextUrl);
     }
-  }, [activeTab, selectedItem]);
+  }, [
+    activeTab,
+    selectedItem,
+    deferredSearch,
+    selectedCategory,
+    selectedBinding,
+    onlyV1Valid,
+    onlyReachable,
+    onlyStreaming,
+    onlyPush,
+    onlySigned,
+    page,
+  ]);
 
-  useEffect(() => {
+  // Go back to the first page when the filters change, but keep a page number
+  // that came in with a shared link.
+  const filterKey = [
+    deferredSearch.trim(),
+    selectedCategory,
+    selectedBinding,
+    onlyV1Valid,
+    onlyReachable,
+    onlyStreaming,
+    onlyPush,
+    onlySigned,
+  ].join("|");
+  const [lastFilterKey, setLastFilterKey] = useState(filterKey);
+  if (filterKey !== lastFilterKey) {
+    setLastFilterKey(filterKey);
     setPage(1);
-  }, [deferredSearch, selectedCategory, selectedBinding, onlyV1Valid, onlyStreaming, onlyPush, onlySigned]);
+  }
 
   const categoryCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -85,6 +167,7 @@ export function App() {
       if (selectedCategory !== "All" && item.category !== selectedCategory) return false;
       if (selectedBinding && !item.bindings.includes(selectedBinding)) return false;
       if (onlyV1Valid && !item.v1Valid) return false;
+      if (onlyReachable && item.trust?.discovery.status !== "reachable") return false;
       if (onlyStreaming && !item.streaming) return false;
       if (onlyPush && !item.pushNotifications) return false;
       if (onlySigned && !item.signed) return false;
@@ -104,7 +187,7 @@ export function App() {
 
       return haystack.includes(q);
     });
-  }, [deferredSearch, selectedCategory, selectedBinding, onlyV1Valid, onlyStreaming, onlyPush, onlySigned]);
+  }, [deferredSearch, selectedCategory, selectedBinding, onlyV1Valid, onlyReachable, onlyStreaming, onlyPush, onlySigned]);
 
   const totalPages = Math.max(1, Math.ceil(filteredEntries.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -118,6 +201,7 @@ export function App() {
     selectedCategory !== "All" ||
     selectedBinding !== null ||
     onlyV1Valid ||
+    onlyReachable ||
     onlyStreaming ||
     onlyPush ||
     onlySigned;
@@ -127,6 +211,7 @@ export function App() {
     setSelectedCategory("All");
     setSelectedBinding(null);
     setOnlyV1Valid(false);
+    setOnlyReachable(false);
     setOnlyStreaming(false);
     setOnlyPush(false);
     setOnlySigned(false);
@@ -247,6 +332,21 @@ export function App() {
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     <span>v1.0 Valid</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-pressed={onlyReachable}
+                    title="Discovery URL answered on the latest crawl"
+                    onClick={() => setOnlyReachable((v) => !v)}
+                    className={`inline-flex h-7 items-center gap-1 rounded border px-2 text-[12px] font-medium transition-colors ${
+                      onlyReachable
+                        ? "border-[#0A7C59] bg-[#ECFDF5] text-[#047857]"
+                        : "border-[#E2E6EC] bg-white text-[#4F5866] hover:border-[#98A2B3]"
+                    }`}
+                  >
+                    <Globe className="h-3.5 w-3.5" />
+                    <span>Reachable</span>
                   </button>
 
                   <span className="mx-0.5 h-4 w-px bg-[#DCE1E8]" />

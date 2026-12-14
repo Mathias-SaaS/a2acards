@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { extractInterfaces, validateAgentCard } from "../src/lib/a2a-validator.js";
+import { buildConnectSnippets } from "../src/lib/connect-snippets.js";
 import { safeHttpUrl } from "../src/lib/listing-trust.js";
 import { CATEGORY_SLUGS, escapeHtml as esc } from "./render-home.mjs";
 import { INDEXNOW_KEY, SITE_ORIGIN, writeSeoIndex } from "./seo-index.mjs";
@@ -35,6 +36,28 @@ function bindingChipHtml(binding) {
   else if (binding === "HTTP+JSON") cls = "bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]";
   else if (binding === "GRPC") cls = "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]";
   return `<span title="${esc(binding)}" class="inline-block max-w-[240px] truncate rounded border px-1.5 py-0.5 font-mono text-[11px] font-medium leading-4 ${cls}">${esc(binding)}</span>`;
+}
+
+function specBadgeLabel(entry) {
+  if (entry.mcpUrl) return "MCP only";
+  if (entry.v1Valid) return "v1.0";
+  if (entry.specVersion === "0.3-legacy") return "v0.3";
+  return entry.specVersion === "mixed" ? "mixed" : "Not v1.0";
+}
+
+function listStatusBadgesHtml(entry) {
+  const valid = entry.v1Valid && !entry.mcpUrl;
+  const spec = `<span class="rounded border px-1.5 py-0.5 font-mono text-[11px] ${
+    valid ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]" : "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]"
+  }">${esc(specBadgeLabel(entry))}</span>`;
+  const status = entry.trust?.discovery.status;
+  const discovery = status === "reachable"
+    ? `<span class="font-mono text-[11px] text-[#0A7C59]">Reachable</span>`
+    : status === "unreachable"
+      ? `<span class="rounded bg-[#F1F3F6] px-1.5 py-0.5 font-mono text-[10px] text-[#6B7482]">Discovery fetch failed</span>`
+      : "";
+  // Crawl results change daily, so keep them out of the IndexNow content hash.
+  return `${spec}<!-- seo:volatile -->${discovery}<!-- /seo:volatile -->`;
 }
 
 function renderSharedHeader(totalCards, activePath) {
@@ -158,6 +181,56 @@ function renderListingTrust(trust) {
       <div class="sm:col-span-2"><dt class="font-medium text-[#111418]">Endpoint hosts</dt><dd>${trust.endpointHosts.length ? trust.endpointHosts.map((host) => `<code class="break-all" dir="ltr">${esc(host)}</code>`).join(", ") : "Unavailable"}</dd></div>
     </dl>
   </div>`;
+}
+
+const COPY_BUTTON_SCRIPT = `<script>
+document.addEventListener("click", async (event) => {
+  const button = event.target instanceof Element ? event.target.closest("[data-copy-target]") : null;
+  if (!button) return;
+  const source = document.getElementById(button.getAttribute("data-copy-target"));
+  if (!source || !navigator.clipboard) return;
+  await navigator.clipboard.writeText(source.textContent);
+  const label = button.textContent;
+  button.textContent = "Copied";
+  setTimeout(() => { button.textContent = label; }, 1500);
+});
+</script>`;
+
+function renderConnectSection(entry) {
+  const { snippets, iface, auth } = buildConnectSnippets(entry);
+  if (snippets.length === 0) return "";
+  let note;
+  if (entry.mcpUrl) {
+    note = "This is an MCP-only listing. Use an MCP client with the endpoint above.";
+  } else if (!iface) {
+    note = "No JSON-RPC or HTTP+JSON service endpoint is declared, so only the discovery request is shown. Use a client for the declared binding.";
+  } else {
+    const parts = [
+      `The examples call the ${esc(iface.protocolBinding)} interface (A2A ${esc(iface.protocolVersion)}) and send one text message. They are generated from the card and have not been run against this agent.`,
+    ];
+    if (auth?.name) {
+      parts.push(`The card declares authentication, so set <code>${esc(auth.envVar)}</code> to a credential issued by the publisher.`);
+    } else if (auth) {
+      parts.push("The card declares an authentication scheme that the examples don't cover. Check its securitySchemes before calling.");
+    }
+    note = parts.join(" ");
+  }
+  return `<section id="connect" class="rounded-lg border border-[#E2E6EC] bg-white p-5 space-y-3">
+            <h2 class="text-[14px] font-semibold text-[#111418]">Connect to this agent</h2>
+            <p class="text-[13px] leading-relaxed text-[#4F5866]">${note}</p>
+            ${snippets
+              .map(
+                (snippet) => `<div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-[12px] font-medium text-[#111418]">${esc(snippet.label)}</h3>
+                <button type="button" data-copy-target="snippet-${snippet.id}" class="rounded border border-[#D0D5DD] bg-white px-2 py-0.5 text-[11px] font-medium text-[#111418] hover:border-[#98A2B3]">Copy</button>
+              </div>
+              <pre class="overflow-x-auto rounded-md border border-[#E2E6EC] bg-[#F7F8FA] p-3 font-mono text-[12px] leading-relaxed text-[#111418]"><code id="snippet-${snippet.id}" class="language-${snippet.language}">${esc(snippet.code)}</code></pre>
+            </div>`,
+              )
+              .join("")}
+            <p class="text-[12px] text-[#6B7482]">For streaming, tasks and push notifications, use one of the official SDKs listed in the <a href="https://a2a-protocol.org/latest/" target="_blank" rel="noreferrer" class="text-[#0A7C59] hover:underline">A2A documentation</a>.</p>
+          </section>`;
 }
 
 function renderCardPage(entry, related, totalCards, cssHref) {
@@ -293,6 +366,8 @@ function renderCardPage(entry, related, totalCards, cssHref) {
             <p class="text-[12px] text-[#4F5866]">${authenticationNote}</p>
           </section>
 
+          ${renderConnectSection(entry)}
+
           <section class="rounded-lg border border-[#E2E6EC] bg-white p-5 space-y-3">
             <h2 class="text-[14px] font-semibold text-[#111418]">Declared Skills (${skills.length})</h2>
             ${
@@ -396,6 +471,7 @@ function renderCardPage(entry, related, totalCards, cssHref) {
       </div>
     </main>
     ${renderSharedFooter()}
+    ${COPY_BUTTON_SCRIPT}
   `;
 
   return renderStaticShell({ title, description, canonicalUrl, cssHref, jsonLd, bodyHtml });
@@ -426,12 +502,8 @@ function renderCategoryPage(category, catSlug, items, totalCards, cssHref) {
               : Array.from(new Set(extractInterfaces(entry.card).map((i) => i.protocolBinding)));
             return `<a href="/cards/${encodeURIComponent(entry.slug)}/" class="flex flex-col justify-between rounded-lg border border-[#E2E6EC] bg-white p-4 hover:border-[#98A2B3]">
               <div class="space-y-2">
-                <div class="flex items-center gap-2">
-                  <span class="rounded border px-1.5 py-0.5 font-mono text-[11px] ${
-                    entry.v1Valid && !entry.mcpUrl
-                      ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]"
-                      : "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]"
-                  }">${entry.mcpUrl ? "MCP only" : entry.v1Valid ? "v1.0" : esc(entry.specVersion || "v0.3")}</span>
+                <div class="flex flex-wrap items-center gap-2">
+                  ${listStatusBadgesHtml(entry)}
                   <span class="font-mono text-[11px] text-[#6B7482]">v${esc(entry.card.version || "1.0.0")}</span>
                 </div>
                 <h2 class="text-[15px] font-semibold text-[#111418]">${esc(entry.card.name)}</h2>
@@ -473,7 +545,7 @@ function renderDirectoryContent(summaryIndex) {
     <ul class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-label="Agent Cards">
       ${summaryIndex.entries.slice(0, PAGE_SIZE).map((item) => `<li>
         <a href="/cards/${encodeURIComponent(item.slug)}/" class="block h-full rounded-lg border border-[#E2E6EC] bg-white p-4 hover:border-[#0A7C59]">
-          <span class="text-[12px] text-[#0A7C59]">${esc(item.category)}</span>
+          <span class="flex flex-wrap items-center gap-2">${listStatusBadgesHtml(item)}<span class="text-[12px] text-[#0A7C59]">${esc(item.category)}</span></span>
           <h2 class="mt-1 text-[15px] font-semibold">${esc(item.name)}</h2>
           <p class="mt-2 line-clamp-2 text-[13px] leading-relaxed text-[#4F5866]">${esc(item.description)}</p>
           <p class="mt-2 text-[12px] text-[#6B7482]">${esc(item.bindings.join(" · "))}</p>

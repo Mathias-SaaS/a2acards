@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { extractInterfaces } from "../lib/a2a-schema";
 import type { RegistryEntry, RegistrySummaryItem } from "../lib/a2a-schema";
+import { buildConnectSnippets } from "../lib/connect-snippets.js";
 import { buildListingTrust, safeHttpUrl } from "../lib/listing-trust.js";
 import { bindingBadgeClass } from "../lib/ui-helpers";
 
@@ -41,6 +42,7 @@ export function CardInspector({ summary, onClose, onOpenInValidator }: CardInspe
   const [loadError, setLoadError] = useState<string | null>(null);
   const [view, setView] = useState<"overview" | "json">("overview");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [snippetId, setSnippetId] = useState<string>("curl");
 
   useEffect(() => {
     let cancelled = false;
@@ -126,6 +128,9 @@ export function CardInspector({ summary, onClose, onOpenInValidator }: CardInspe
       : "No A2A authentication schemes declared. Endpoint requirements are unknown.";
   const hasSignatureData = Array.isArray(card?.signatures) && card.signatures.length > 0;
   const skills = Array.isArray(card?.skills) ? card.skills : [];
+  const connect = card ? buildConnectSnippets({ card, cardUrl, mcpUrl }) : null;
+  const activeSnippet =
+    connect?.snippets.find((snippet) => snippet.id === snippetId) ?? connect?.snippets[0] ?? null;
 
   return (
     <div
@@ -474,6 +479,60 @@ export function CardInspector({ summary, onClose, onOpenInValidator }: CardInspe
                   </div>
                 </div>
               </section>}
+
+              {connect && activeSnippet && (
+                <section className="space-y-2.5 px-5 py-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-[11px] font-semibold uppercase text-[#6B7482]">
+                      Connect
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => copyText(`snippet-${activeSnippet.id}`, activeSnippet.code)}
+                      className="inline-flex h-7 items-center gap-1 rounded border border-[#E2E6EC] bg-white px-2 text-[11px] font-medium text-[#111418] hover:border-[#98A2B3]"
+                    >
+                      {copiedKey === `snippet-${activeSnippet.id}` ? (
+                        <Check className="h-3 w-3 text-[#0A7C59]" />
+                      ) : (
+                        <Copy className="h-3 w-3 text-[#6B7482]" />
+                      )}
+                      <span>{copiedKey === `snippet-${activeSnippet.id}` ? "Copied" : "Copy"}</span>
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Connection examples">
+                    {connect.snippets.map((snippet) => (
+                      <button
+                        key={snippet.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={snippet.id === activeSnippet.id}
+                        onClick={() => setSnippetId(snippet.id)}
+                        className={`inline-flex h-7 items-center rounded border px-2 text-[11px] font-medium ${
+                          snippet.id === activeSnippet.id
+                            ? "border-[#111418] bg-[#111418] text-white"
+                            : "border-[#E2E6EC] bg-white text-[#4F5866] hover:border-[#98A2B3]"
+                        }`}
+                      >
+                        {snippet.label}
+                      </button>
+                    ))}
+                  </div>
+                  <pre className="max-h-[320px] overflow-auto rounded-md border border-[#E2E6EC] bg-[#F7F8FA] p-3 font-mono text-[11px] leading-relaxed text-[#111418]">
+                    {activeSnippet.code}
+                  </pre>
+                  <p className="text-[12px] text-[#6B7482]">
+                    {mcpUrl
+                      ? "MCP-only listing. Use an MCP client with the endpoint above."
+                      : !connect.iface
+                        ? "No JSON-RPC or HTTP+JSON service endpoint is declared, so only the discovery request is shown."
+                        : connect.auth?.name
+                          ? `Generated from the card, not run against this agent. Set ${connect.auth.envVar} to a credential issued by the publisher.`
+                          : connect.auth
+                            ? "Generated from the card, not run against this agent. It declares an authentication scheme the examples don't cover."
+                            : "Generated from the card, not run against this agent."}
+                  </p>
+                </section>
+              )}
 
               <section className="space-y-2.5 px-5 py-4">
                 <div className="flex items-center justify-between">
