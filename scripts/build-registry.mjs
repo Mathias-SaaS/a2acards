@@ -1,13 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
-import {
-  extractInterfaces,
-  validateAgentCard,
-  validateRegistryEntry,
-} from "../src/lib/a2a-validator.js";
+import { extractInterfaces, validateRegistryEntry } from "../src/lib/a2a-validator.js";
 import { buildListingTrust } from "../src/lib/listing-trust.js";
 import { normalizeHistory, summarizeUptime } from "../src/lib/uptime.js";
 import { renderHome } from "./render-home.mjs";
+import { mergeRegistryEntries } from "./registry-entries.mjs";
 import { summarizeDeclaredBindings, summarizeDiscovery } from "./stats-report.mjs";
 
 const rootDir = path.resolve(import.meta.dirname, "..");
@@ -75,25 +72,13 @@ function renderBadgeSvg(entry) {
 </svg>\n`;
 }
 
-const entries = [];
-const seenSlugs = new Set();
-const seenUrls = new Set();
-
-function canonicalUrl(raw) {
-  try {
-    const u = new URL(raw);
-    return `${u.hostname.toLowerCase().replace(/^www\./, "")}${u.pathname.replace(/\/+$/, "")}`;
-  } catch {
-    return raw;
-  }
-}
-
 // 1. Curated entries (strict A2A v1.0)
 const curatedFiles = fs
   .readdirSync(cardsDir)
   .filter((name) => name.endsWith(".json"))
   .sort();
 
+const curated = [];
 for (const file of curatedFiles) {
   const expectedSlug = file.replace(/\.json$/, "");
   const entry = JSON.parse(fs.readFileSync(path.join(cardsDir, file), "utf8"));
@@ -105,59 +90,30 @@ for (const file of curatedFiles) {
     }
     process.exit(1);
   }
-  const cardVal = validateAgentCard(entry.card);
-  const enriched = {
-    ...entry,
-    source: "curated",
-    signed: Boolean(entry.signed || (Array.isArray(entry.card.signatures) && entry.card.signatures.length > 0)),
-    specVersion: cardVal.detectedVersion,
-    v1Valid: cardVal.valid,
-    errorCount: cardVal.errors.length,
-    warningCount: cardVal.warnings.length,
-    health: entry.health || {
-      status: "online",
-      httpStatus: 200,
-      lastCheckedAt: new Date().toISOString(),
-      consecutiveFailures: 0,
-      legacyPath: false,
-    },
-  };
-  entries.push({ ...enriched, trust: buildListingTrust(enriched) });
-  seenSlugs.add(enriched.slug);
-  seenUrls.add(canonicalUrl(enriched.cardUrl));
+  curated.push(entry);
 }
 
-// 2. Crawled live entries
+// 2. Crawled live entries, skipping any that repeat a curated slug or discovery URL.
 // Only crawled listings have a reachability history. Curated listings are not
 // crawled, so they get no uptime rather than an invented one.
 const uptimeHistory = normalizeHistory(
   fs.existsSync(uptimePath) ? JSON.parse(fs.readFileSync(uptimePath, "utf8")) : null
 );
 let lastCrawledAt;
+let crawledEntries = [];
 if (fs.existsSync(crawledPath)) {
   const crawled = JSON.parse(fs.readFileSync(crawledPath, "utf8"));
   lastCrawledAt = crawled.lastCrawledAt;
-  for (const raw of crawled.entries || []) {
-    if (seenSlugs.has(raw.slug) || seenUrls.has(canonicalUrl(raw.cardUrl))) {
-      continue;
-    }
-    const cardVal = validateAgentCard(raw.card);
-    const enriched = {
-      ...raw,
-      source: "crawled",
-      signed: Boolean(raw.signed || (Array.isArray(raw.card.signatures) && raw.card.signatures.length > 0)),
-      specVersion: cardVal.detectedVersion,
-      v1Valid: cardVal.valid && !raw.mcpUrl,
-      errorCount: cardVal.errors.length,
-      warningCount: cardVal.warnings.length,
-    };
-    const uptime = summarizeUptime(uptimeHistory, raw.slug);
-    if (uptime) enriched.uptime = uptime;
-    entries.push({ ...enriched, trust: buildListingTrust(enriched) });
-    seenSlugs.add(enriched.slug);
-    seenUrls.add(canonicalUrl(enriched.cardUrl));
-  }
+  crawledEntries = crawled.entries || [];
 }
+
+const entries = mergeRegistryEntries({ curated, crawled: crawledEntries }).map((entry) => {
+  if (entry.source === "crawled") {
+    const uptime = summarizeUptime(uptimeHistory, entry.slug);
+    if (uptime) entry.uptime = uptime;
+  }
+  return { ...entry, trust: buildListingTrust(entry) };
+});
 
 // Compute ecosystem stats
 const byBinding = Object.create(null);

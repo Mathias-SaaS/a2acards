@@ -89,6 +89,24 @@ test("production assets migrate the app studio and keep the registry discoverabl
   assert.equal((await newsIndex.json()).schemaVersion, 1);
   assert.match(xml, /<loc>https:\/\/a2acards\.com\/news\/<\/loc>/);
 
+  const reportsIndex = await request("/reports/");
+  assert.equal(reportsIndex.status, 200);
+  assert.match(await reportsIndex.text(), /href="\/reports\/\d{4}-\d{2}\/"/, "reports index links a report");
+  assert.match(xml, /<loc>https:\/\/a2acards\.com\/reports\/<\/loc>/);
+  const reportFile = fs.readdirSync("src/content/reports").filter((name) => name.endsWith(".json")).sort().at(-1);
+  if (reportFile) {
+    const id = reportFile.replace(/\.json$/, "");
+    const reportPage = await request(`/reports/${id}/`);
+    assert.equal(reportPage.status, 200);
+    assert.match(await reportPage.text(), localStylesheet, "report page loads the site stylesheet");
+    const reportData = await request(`/reports/${id}.json`);
+    assert.match(reportData.headers.get("content-type") ?? "", /^application\/json\b/);
+    assert.equal((await reportData.json()).id, id);
+    const reportMarkdown = await request(`/reports/${id}.md`);
+    assert.match(reportMarkdown.headers.get("content-type") ?? "", /^text\/markdown\b/);
+    assert.match(xml, new RegExp(`<loc>https://a2acards\\.com/reports/${id}/</loc>`));
+  }
+
   const fullGuide = await request("/llms-full.txt");
   assert.equal(fullGuide.status, 200);
   assert.match(fullGuide.headers.get("content-type") ?? "", /^text\/plain\b/);
