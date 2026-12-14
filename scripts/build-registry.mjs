@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { extractInterfaces, validateRegistryEntry } from "../src/lib/a2a-validator.js";
 import { buildListingTrust } from "../src/lib/listing-trust.js";
+import { normalizeHistory, summarizeUptime } from "../src/lib/uptime.js";
 import { renderHome } from "./render-home.mjs";
 import { mergeRegistryEntries } from "./registry-entries.mjs";
 import { summarizeDeclaredBindings, summarizeDiscovery } from "./stats-report.mjs";
@@ -9,6 +10,7 @@ import { summarizeDeclaredBindings, summarizeDiscovery } from "./stats-report.mj
 const rootDir = path.resolve(import.meta.dirname, "..");
 const cardsDir = path.join(rootDir, "registry", "cards");
 const crawledPath = path.join(rootDir, "registry", "crawled", "cards.json");
+const uptimePath = path.join(rootDir, "registry", "crawled", "uptime.json");
 const generatedDir = path.join(rootDir, "src", "generated");
 const publicRegistryDir = path.join(rootDir, "public", "registry");
 const publicCardsDir = path.join(publicRegistryDir, "cards");
@@ -91,7 +93,12 @@ for (const file of curatedFiles) {
   curated.push(entry);
 }
 
-// 2. Crawled live entries, skipping any that repeat a curated slug or discovery URL
+// 2. Crawled live entries, skipping any that repeat a curated slug or discovery URL.
+// Only crawled listings have a reachability history. Curated listings are not
+// crawled, so they get no uptime rather than an invented one.
+const uptimeHistory = normalizeHistory(
+  fs.existsSync(uptimePath) ? JSON.parse(fs.readFileSync(uptimePath, "utf8")) : null
+);
 let lastCrawledAt;
 let crawledEntries = [];
 if (fs.existsSync(crawledPath)) {
@@ -100,10 +107,13 @@ if (fs.existsSync(crawledPath)) {
   crawledEntries = crawled.entries || [];
 }
 
-const entries = mergeRegistryEntries({ curated, crawled: crawledEntries }).map((entry) => ({
-  ...entry,
-  trust: buildListingTrust(entry),
-}));
+const entries = mergeRegistryEntries({ curated, crawled: crawledEntries }).map((entry) => {
+  if (entry.source === "crawled") {
+    const uptime = summarizeUptime(uptimeHistory, entry.slug);
+    if (uptime) entry.uptime = uptime;
+  }
+  return { ...entry, trust: buildListingTrust(entry) };
+});
 
 // Compute ecosystem stats
 const byBinding = Object.create(null);
@@ -191,6 +201,18 @@ const summaryEntries = entries.map((entry) => {
     warningCount: entry.warningCount,
     trust: entry.trust,
     ...(entry.health ? { health: entry.health } : {}),
+    // The day-by-day string stays in the per-card JSON to keep this index small.
+    ...(entry.uptime
+      ? {
+          uptime: {
+            percent: entry.uptime.percent,
+            checks: entry.uptime.checks,
+            reachable: entry.uptime.reachable,
+            windowDays: entry.uptime.windowDays,
+            endDate: entry.uptime.endDate,
+          },
+        }
+      : {}),
   };
 });
 

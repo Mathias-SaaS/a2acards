@@ -6,6 +6,7 @@ import { buildConnectSnippets, connectNotice } from "../src/lib/connect-snippets
 import { safeHttpUrl } from "../src/lib/listing-trust.js";
 import { CATEGORY_SLUGS, escapeHtml as esc } from "./render-home.mjs";
 import { cardFacts, cardJsonLd, cardMeta, cardSummarySentences } from "./card-seo.mjs";
+import { renderUptimeSection } from "./uptime-html.mjs";
 import { INDEXNOW_KEY, SITE_ORIGIN, writeSeoIndex } from "./seo-index.mjs";
 import { SITE_FOOTER_LINKS, SITE_NAV } from "../src/lib/site-nav.js";
 import { GOOGLE_FONTS_URL } from "../src/lib/site-fonts.js";
@@ -562,6 +563,7 @@ function renderCardPage(entry, related, totalCards, cssHref) {
         </div>
 
         <aside class="space-y-6 lg:col-span-4">
+          ${renderUptimeSection(entry)}
           ${validation ? `<section class="rounded-lg border border-[#E2E6EC] bg-white p-5 space-y-3">
             <h2 class="text-[14px] font-semibold text-[#111418]">A2A v1.0 Schema</h2>
             <div class="text-[13px] text-[#4F5866]">

@@ -59,6 +59,13 @@ test("production assets migrate the app studio and keep the registry discoverabl
   assert.equal(card.status, 200);
   assert.match(await card.text(), localStylesheet, "card page loads the site stylesheet");
 
+  // Crawled listings show their 30-day uptime; the curated first-party card is not crawled.
+  const summary = JSON.parse(fs.readFileSync("dist/registry/summary.json", "utf8"));
+  const crawled = summary.entries.find((entry) => entry.source === "crawled");
+  assert.ok(crawled, "at least one crawled listing");
+  assert.match(await (await request(`/cards/${crawled.slug}/`)).text(), /<section id="uptime"/);
+  assert.doesNotMatch(await (await request("/cards/a2acards-registry/")).text(), /id="uptime"/);
+
   for (const route of ["/validator/rules/", "/validator/rules/interfaces-required/"]) {
     assert.equal((await request(route)).status, 200, route);
   }

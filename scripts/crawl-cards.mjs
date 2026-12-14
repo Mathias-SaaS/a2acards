@@ -8,12 +8,14 @@ import {
 } from "../src/lib/a2a-validator.js";
 import { fetchJsonWithLimit } from "./fetch-public-json.mjs";
 import { canonicalKey, isSafePublicHttpsUrl, loadRegistrySources } from "./registry-sources.mjs";
+import { normalizeHistory, recordCrawl, serializeHistory } from "../src/lib/uptime.js";
 
 const registryDir = path.resolve(import.meta.dirname, "..", "registry");
 const curatedDir = path.join(registryDir, "cards");
 const crawledDir = path.join(registryDir, "crawled");
 const crawledCardsPath = path.join(crawledDir, "cards.json");
 const crawledStatsPath = path.join(crawledDir, "stats.json");
+const uptimePath = path.join(crawledDir, "uptime.json");
 
 const CONCURRENCY = 12;
 
@@ -320,6 +322,18 @@ async function main() {
   };
 
   fs.writeFileSync(crawledCardsPath, JSON.stringify(payload, null, 2) + "\n", "utf8");
+
+  // Reachability history for the 30-day uptime on card pages. Listings that
+  // were pruned above drop out of the history too.
+  const previousUptime = fs.existsSync(uptimePath)
+    ? normalizeHistory(JSON.parse(fs.readFileSync(uptimePath, "utf8")))
+    : normalizeHistory(null);
+  const uptime = recordCrawl(
+    previousUptime,
+    todayDate,
+    nextEntries.map((entry) => [entry.slug, entry.health?.status === "online"])
+  );
+  fs.writeFileSync(uptimePath, serializeHistory(uptime), "utf8");
 
   const stats = {
     lastCrawledAt: nowIso,
