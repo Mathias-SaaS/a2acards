@@ -4,20 +4,21 @@
   "status": "verified",
   "cardUrl": "https://a2acards.com/.well-known/agent-card.json",
   "repoUrl": "https://github.com/stliu/a2acards",
-  "updatedAt": "2026-11-24",
+  "updatedAt": "2026-12-14",
   "card": {
     "name": "A2A Cards Registry",
-    "description": "Open directory and schema validator for Agent2Agent (A2A) v1.0 Agent Cards. Exposes a static machine-readable catalog at /registry/index.json.",
-    "version": "0.1.0",
+    "description": "Open directory of Agent2Agent (A2A) v1.0 Agent Cards. Ask it over A2A to find agents by skill, category, protocol binding, or capability. The full catalog is also published as static JSON at https://a2acards.com/registry/index.json, and cards can be checked with the web validator at https://a2acards.com/validator/.",
+    "version": "0.2.0",
     "provider": {
       "organization": "a2acards.com",
       "url": "https://a2acards.com"
     },
     "documentationUrl": "https://a2acards.com/llms.txt",
+    "iconUrl": "https://a2acards.com/favicon.svg",
     "supportedInterfaces": [
       {
-        "url": "https://a2acards.com/registry/index.json",
-        "protocolBinding": "HTTP+JSON",
+        "url": "https://a2acards.com/a2a/v1",
+        "protocolBinding": "JSONRPC",
         "protocolVersion": "1.0"
       }
     ],
@@ -27,17 +28,18 @@
       "extendedAgentCard": false
     },
     "defaultInputModes": [
-      "application/json",
-      "text/plain"
+      "text/plain",
+      "application/json"
     ],
     "defaultOutputModes": [
-      "application/json"
+      "application/json",
+      "text/plain"
     ],
     "skills": [
       {
         "id": "discover-agent-cards",
         "name": "Discover A2A Agent Cards",
-        "description": "Retrieve the curated directory of A2A v1.0 Agent Cards indexed by category, protocol binding, capabilities, and skill tags.",
+        "description": "Search the directory of indexed A2A Agent Cards by skill, category, protocol binding, v1.0 validity, and reachability, and return the matching cards with their discovery URLs.",
         "tags": [
           "directory",
           "discovery",
@@ -46,22 +48,9 @@
           "agent-card"
         ],
         "examples": [
-          "GET https://a2acards.com/registry/index.json",
-          "Find all A2A agents supporting JSONRPC and streaming"
-        ]
-      },
-      {
-        "id": "validate-agent-card",
-        "name": "Validate A2A v1.0 Agent Card",
-        "description": "Inspect an agent-card.json manifest for A2A v1.0 schema compliance and v0.3 migration issues.",
-        "tags": [
-          "validation",
-          "schema",
-          "lint",
-          "a2a-v1"
-        ],
-        "examples": [
-          "Validate /.well-known/agent-card.json against A2A 1.0 required fields"
+          "Find A2A agents that support JSONRPC and streaming",
+          "List agents in the Data & Research category that pass A2A v1.0 validation",
+          "Which agents have a skill tagged translation?"
         ]
       }
     ]
