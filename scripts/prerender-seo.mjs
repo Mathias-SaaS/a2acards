@@ -3,11 +3,19 @@ import path from "node:path";
 import { extractInterfaces, validateAgentCard } from "../src/lib/a2a-validator.js";
 import { safeHttpUrl } from "../src/lib/listing-trust.js";
 import { CATEGORY_SLUGS, escapeHtml as esc } from "./render-home.mjs";
+import { cardFacts, cardJsonLd, cardMeta, cardSummarySentences } from "./card-seo.mjs";
 import { INDEXNOW_KEY, SITE_ORIGIN, writeSeoIndex } from "./seo-index.mjs";
 import { SITE_FOOTER_LINKS, SITE_NAV } from "../src/lib/site-nav.js";
 import { GOOGLE_FONTS_URL } from "../src/lib/site-fonts.js";
 import { renderHome } from "./render-home.mjs";
 import { renderStatsContent } from "./stats-report.mjs";
+import {
+  renderCardMarkdown,
+  renderCategoryMarkdown,
+  renderGuideMarkdown,
+  renderLlmsFullTxt,
+  renderLlmsMarkdownSection,
+} from "./agent-access.mjs";
 import { VALIDATOR_RULE_GROUPS, VALIDATOR_RULES, validatorRulePath } from "../src/lib/validator-rules.js";
 import {
   articleJsonLd,
@@ -87,6 +95,10 @@ function renderPageLayout(totalCards, activePath, mainHtml) {
     ${mainHtml}
     ${renderSharedFooter(activePath)}
     </div>`;
+}
+
+function markdownAlternate(href) {
+  return `<link rel="alternate" type="text/markdown" href="${esc(href)}" title="Markdown version" />`;
 }
 
 function renderStaticShell({ title, description, canonicalUrl, cssHref, jsonLd, headHtml = "", bodyHtml }) {
@@ -319,28 +331,22 @@ function renderCardPage(entry, related, totalCards, cssHref) {
     })();
 
   const cardLabel = entry.mcpUrl ? "MCP-only discovery listing" : "A2A Agent Card";
-  const title = `${card.name} — ${cardLabel} | a2acards.com`;
-  const description = entry.mcpUrl
-    ? `Discover ${card.name}, including its MCP endpoint and published Agent Card.`
-    : `${String(card.description || "").slice(0, 155)} Inspect /.well-known/agent-card.json, supported interfaces, skills, and A2A v1.0 schema compliance.`;
+  const facts = cardFacts(entry, validation);
+  const { title, description } = cardMeta(facts, card.description);
   const badgeMd = `[![${cardLabel}](${SITE_ORIGIN}/badges/${entry.slug}.svg)](${canonicalUrl})`;
   const formattedJson = JSON.stringify(card, null, 2);
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    name: card.name,
-    description: card.description,
-    applicationCategory: entry.category,
-    softwareVersion: card.version || "1.0.0",
-    url: canonicalUrl,
-    ...(entry.mcpUrl ? {} : { operatingSystem: "Agent2Agent (A2A) Protocol" }),
-    publisher: {
-      "@type": "Organization",
-      name: org,
-      ...(providerUrl ? { url: providerUrl } : {}),
-    },
-  };
+  const jsonLd = cardJsonLd({
+    entry,
+    facts,
+    canonicalUrl,
+    title,
+    description,
+    categoryName: entry.category,
+    categoryUrl: `${SITE_ORIGIN}/categories/${catSlug}/`,
+    providerUrl,
+    orgName: org,
+  });
 
   const discoveryStatus = entry.trust.discovery.status;
   const specBadge = entry.v1Valid && !entry.mcpUrl
@@ -389,6 +395,11 @@ function renderCardPage(entry, related, totalCards, cssHref) {
         </div>
 
         <p class="text-[14px] leading-relaxed text-[#2C333F]">${esc(card.description)}</p>
+
+        <div class="space-y-1.5 rounded-md border border-[#EEF0F4] bg-[#F7F8FA] px-4 py-3">
+          <h2 class="text-[11px] font-semibold uppercase text-[#6B7482]">At a glance</h2>
+          <p class="text-[13px] leading-relaxed text-[#4F5866]">${esc(cardSummarySentences(facts).join(" "))}</p>
+        </div>
 
         <div class="space-y-2 pt-2 border-t border-[#EEF0F4]">
           <div class="text-[11px] font-semibold uppercase text-[#6B7482]">Well-Known Discovery URI</div>
@@ -539,7 +550,8 @@ function renderCardPage(entry, related, totalCards, cssHref) {
     ${renderSharedFooter()}
   `;
 
-  return renderStaticShell({ title, description, canonicalUrl, cssHref, jsonLd, bodyHtml });
+  const headHtml = markdownAlternate(`/cards/${encodeURIComponent(entry.slug)}.md`);
+  return renderStaticShell({ title, description, canonicalUrl, cssHref, jsonLd, headHtml, bodyHtml });
 }
 
 function collectRuleHits(entries) {
@@ -789,7 +801,8 @@ function renderCategoryPage(category, catSlug, items, totalCards, cssHref) {
     ${renderSharedFooter()}
   `;
 
-  return renderStaticShell({ title, description, canonicalUrl, cssHref, bodyHtml });
+  const headHtml = markdownAlternate(`/categories/${catSlug}.md`);
+  return renderStaticShell({ title, description, canonicalUrl, cssHref, headHtml, bodyHtml });
 }
 
 function renderStatsPage(fullIndex, cssHref) {
@@ -962,6 +975,7 @@ function main() {
   sitemapUrls.push(`${SITE_ORIGIN}/guides/`);
 
   const orderedGuides = guideSections.flatMap((section) => guides.filter((guide) => guide.section === section.id));
+  const guideMarkdown = [];
   orderedGuides.forEach((guide, index) => {
     const canonicalUrl = `${SITE_ORIGIN}/guides/${guide.slug}/`;
     const content = fs.readFileSync(path.join(guidesDir, `${guide.slug}.html`), "utf8");
@@ -972,7 +986,8 @@ function main() {
       cssHref,
       jsonLd: guideJsonLd(guide, canonicalUrl),
       headHtml: `<meta property="article:published_time" content="${esc(guide.datePublished)}" />
-    <meta property="article:modified_time" content="${esc(guide.dateModified)}" />`,
+    <meta property="article:modified_time" content="${esc(guide.dateModified)}" />
+    ${markdownAlternate(`/guides/${guide.slug}.md`)}`,
       bodyHtml: renderPageLayout(fullIndex.total, "guide", `<main class="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
       ${renderGuideBreadcrumb(guide)}
       ${content}
@@ -980,6 +995,9 @@ function main() {
     </main>`),
     }));
     sitemapUrls.push(canonicalUrl);
+    const markdown = renderGuideMarkdown(SITE_ORIGIN, { slug: guide.slug }, content);
+    guideMarkdown.push(markdown);
+    fs.writeFileSync(path.join(distDir, "guides", `${guide.slug}.md`), markdown, "utf8");
   });
 
   const newsFeedLink = '<link rel="alternate" type="application/rss+xml" href="/news/feed.xml" title="A2A and agent news" />';
@@ -1050,6 +1068,11 @@ function main() {
   for (const [catName, catSlug] of Object.entries(CATEGORY_SLUGS)) {
     const items = byCat.get(catName) || [];
     writePage(`categories/${catSlug}`, renderCategoryPage(catName, catSlug, items, fullIndex.total, cssHref));
+    fs.writeFileSync(
+      path.join(distDir, "categories", `${catSlug}.md`),
+      renderCategoryMarkdown(SITE_ORIGIN, catName, catSlug, items),
+      "utf8"
+    );
     sitemapUrls.push(`${SITE_ORIGIN}/categories/${catSlug}/`);
   }
 
@@ -1058,6 +1081,11 @@ function main() {
       .filter((e) => e.slug !== entry.slug)
       .slice(0, 5);
     writePage(`cards/${entry.slug}`, renderCardPage(entry, sameCat, fullIndex.total, cssHref));
+    fs.writeFileSync(
+      path.join(distDir, "cards", `${entry.slug}.md`),
+      renderCardMarkdown(SITE_ORIGIN, entry, CATEGORY_SLUGS[entry.category] || "enterprise"),
+      "utf8"
+    );
     sitemapUrls.push(`${SITE_ORIGIN}/cards/${entry.slug}/`);
   }
 
@@ -1133,6 +1161,7 @@ ${guideSections
 
 ${renderLlmsNewsSection(SITE_ORIGIN, articles)}
 
+${renderLlmsMarkdownSection(SITE_ORIGIN, guides)}
 ## Categories
 
 ${Object.entries(CATEGORY_SLUGS)
@@ -1143,9 +1172,20 @@ ${Object.entries(CATEGORY_SLUGS)
   .join("\n")}
 `;
   fs.writeFileSync(path.join(distDir, "llms.txt"), llmsTxt, "utf8");
+  fs.writeFileSync(
+    path.join(distDir, "llms-full.txt"),
+    renderLlmsFullTxt({
+      origin: SITE_ORIGIN,
+      llmsTxt,
+      guideMarkdown,
+      entries: fullIndex.entries,
+      generatedAt: fullIndex.generatedAt || new Date().toISOString().slice(0, 10),
+    }),
+    "utf8"
+  );
 
   console.log(
-    `Pre-rendered ${sitemapUrls.length} sitemap pages, a 404 page, robots.txt, and llms.txt.`
+    `Pre-rendered ${sitemapUrls.length} sitemap pages, a 404 page, robots.txt, llms.txt, llms-full.txt, and Markdown views.`
   );
 }
 
