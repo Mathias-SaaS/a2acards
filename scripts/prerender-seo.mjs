@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { homeRedirectScript } from "./home-redirect.mjs";
 import path from "node:path";
 import { extractInterfaces, validateAgentCard } from "../src/lib/a2a-validator.js";
 import { safeHttpUrl } from "../src/lib/listing-trust.js";
@@ -457,7 +458,6 @@ function renderCategoryPage(category, catSlug, items, totalCards, cssHref) {
 
 function renderStatsPage(fullIndex, cssHref) {
   const description = "Dated results from the public Agent Card registry, with measured discovery URL reachability, v1.0 schema checks and declared protocol bindings.";
-  const snapshotDate = String(fullIndex.stats?.lastCrawledAt || fullIndex.generatedAt || "").slice(0, 10);
   return renderStaticShell({
     title: "A2A Agent Card Discovery and Adoption Report | a2acards.com",
     description,
@@ -473,7 +473,6 @@ function renderStatsPage(fullIndex, cssHref) {
       keywords: ["A2A", "Agent2Agent", "Agent Card", "AI agents", "interoperability"],
       isAccessibleForFree: true,
       creator: { "@type": "Organization", name: "A2A Cards", url: `${SITE_ORIGIN}/` },
-      ...(/^\d{4}-\d{2}-\d{2}$/.test(snapshotDate) ? { dateModified: snapshotDate } : {}),
       variableMeasured: [
         "Indexed Agent Cards",
         "A2A v1.0 validator passes",
@@ -622,27 +621,7 @@ function main() {
       headHtml: `${bingVerification}
     <link rel="alternate" type="text/plain" href="/llms.txt" title="Agent guide" />
     <link rel="alternate" type="application/json" href="/submit/agent.json" title="Agent Card submission contract" />
-    <script type="module">
-      const params = new URLSearchParams(location.search);
-      const tab = params.get("tab");
-      const destinations = new Map([
-        ["directory", "/directory/"],
-        ["validator", "/validator/"],
-        ["submit", "/submit/"],
-      ]);
-      const card = params.get("card");
-      if (!tab && card && /^[a-z0-9][a-z0-9-]{0,127}$/.test(card)) {
-        // Old shared links (/?card=<slug>) go to the card's own static page.
-        location.replace("/cards/" + card + "/" + location.hash);
-      } else {
-        const destination = destinations.get(tab) ?? (card ? "/directory/" : null);
-        if (destination) {
-          params.delete("tab");
-          const search = params.size ? "?" + params.toString() : "";
-          location.replace(destination + search + location.hash);
-        }
-      }
-    </script>`,
+    <script type="module">${homeRedirectScript(fullIndex.entries.map((entry) => entry.slug))}</script>`,
       bodyHtml: renderPageLayout(fullIndex.total, "home", `<main class="w-full flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">${homeHtml}</main>`),
     }),
     "utf8"

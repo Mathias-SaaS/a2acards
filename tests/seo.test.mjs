@@ -49,9 +49,10 @@ test("SEO dates and notifications ignore discovery timing but include changed an
 
   const current = readSeoIndex(manifestPath);
   assert.equal(current.pages[unchanged].lastmod, "2026-01-01");
-  // Unchanged but never dated (first seen on a cache miss): it gets a date now.
-  assert.match(current.pages[undated].lastmod, /^\d{4}-\d{2}-\d{2}$/);
-  assert.match(fs.readFileSync(path.join(dir, "sitemap.xml"), "utf8"), /<loc>[^<]*\/undated\/<\/loc>\s*<lastmod>/);
+  // Unchanged but never dated (first seen on a cache miss): the last real update is unknown,
+  // so it stays undated instead of taking this deploy's date.
+  assert.equal(current.pages[undated].lastmod, undefined);
+  assert.match(fs.readFileSync(path.join(dir, "sitemap.xml"), "utf8"), /<loc>[^<]*\/undated\/<\/loc>\s*<\/url>/);
   assert.match(current.pages[changed].lastmod, /^\d{4}-\d{2}-\d{2}$/);
   assert.match(current.pages[added].lastmod, /^\d{4}-\d{2}-\d{2}$/);
   assert.deepEqual(getChangedSeoUrls(current), [added, changed, removed]);
@@ -62,6 +63,13 @@ test("SEO dates and notifications ignore discovery timing but include changed an
   writeSeoIndex({ distDir: dir, manifestPath, urls: [unchanged, undated, changed, added] });
   const retried = readSeoIndex(manifestPath);
   assert.equal(retried.pages[changed].lastmod, "2026-02-01");
+  assert.equal(retried.pages[undated].lastmod, undefined, "an unchanged undated page stays undated across builds");
+
+  // Once its content changes, the page gets a date.
+  fs.writeFileSync(previousPath, JSON.stringify(retried));
+  writePage("undated", "Guide, revised", 42);
+  writeSeoIndex({ distDir: dir, manifestPath, urls: [unchanged, undated, changed, added] });
+  assert.match(readSeoIndex(manifestPath).pages[undated].lastmod, /^\d{4}-\d{2}-\d{2}$/);
   assert.deepEqual(getChangedSeoUrls(retried), [added, changed, removed]);
 });
 
