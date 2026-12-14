@@ -1,0 +1,45 @@
+<article class="mx-auto max-w-3xl space-y-8">
+  <header class="space-y-3 border-b border-[#E2E6EC] pb-6">
+    <h1 class="text-3xl font-semibold leading-tight text-[#111418] sm:text-4xl">A2A vs MCP: how the two agent protocols differ</h1>
+    <p class="text-base leading-relaxed text-[#4F5866]">The Model Context Protocol (MCP) and Agent2Agent (A2A) are often mentioned together, but they solve different problems. MCP gives one agent tools and data. A2A lets separate agents work together as peers. Most real systems end up using both.</p>
+  </header>
+
+<section class="space-y-3" aria-labelledby="short-answer">
+<h2 id="short-answer" class="text-xl font-semibold text-[#111418]">The short answer</h2>
+<div class="overflow-x-auto rounded-lg border border-[#E2E6EC]"><table class="w-full border-collapse text-left text-sm">
+<thead><tr><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]"></th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">MCP</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">A2A</th></tr></thead>
+<tbody>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Connects</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">An agent or model to tools, resources and prompts</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">An agent to other agents</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">The other side is</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">A tool with defined inputs and outputs</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">An autonomous agent that may plan, use its own tools and ask follow-up questions</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Interaction</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Mostly single tool calls</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Messages and stateful tasks that can run long, pause for input and stream progress</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Discovery</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">The client is configured with servers and lists their tools</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Public Agent Cards, usually at <code>/.well-known/agent-card.json</code>, and registries</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Visibility</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Tool schemas are exposed to the caller</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">The remote agent stays opaque; only its declared skills are visible</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="space-y-3" aria-labelledby="vertical-horizontal">
+<h2 id="vertical-horizontal" class="text-xl font-semibold text-[#111418]">Vertical and horizontal</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">The A2A project describes MCP as vertical: each MCP connection gives one agent another tool or data source, so it can do more on its own. A2A is horizontal: it lets an agent reach agents owned by another team or company, discover what they offer, and hand them work.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="example">
+<h2 id="example" class="text-xl font-semibold text-[#111418]">An example with both</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">A customer asks a shop's assistant agent about a car problem. The assistant uses A2A to hand the diagnosis to a mechanic agent, possibly run by a different vendor. The mechanic agent then uses MCP to call its own tools: a diagnostic scanner API and a repair manual database. It returns the result to the assistant as an A2A task artifact.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="when">
+<h2 id="when" class="text-xl font-semibold text-[#111418]">When to use which</h2>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li>Use <strong>MCP</strong> when you want a model or agent to call a function, query data, or read a resource you control.</li>
+<li>Use <strong>A2A</strong> when the thing you call is itself an agent, especially one you do not run, or when work spans multiple turns, needs clarification, or takes minutes to hours.</li>
+<li>Publish an <strong>Agent Card</strong> when you want other agents to find and call your agent. Publish an MCP server when you want agents to use your service as a tool.</li>
+</ul>
+</section>
+
+<section class="space-y-3" aria-labelledby="together">
+<h2 id="together" class="text-xl font-semibold text-[#111418]">Can an agent expose both?</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Yes. An agent can serve A2A for peer agents and expose an MCP server for tool-style access. This directory lists A2A Agent Cards and a few reviewed MCP-only listings, marked as such on their pages. To make your agent discoverable over A2A, start with <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/publish-a2a-agent-card/">How to publish an A2A Agent Card</a>.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">Further reading: <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/what-is-a2a/">What is the A2A protocol?</a> and the A2A project's <a class="font-medium text-[#176345] underline underline-offset-2" href="https://a2a-protocol.org/latest/topics/a2a-and-mcp/">A2A and MCP comparison</a>.</p>
+</section>
+</article>
