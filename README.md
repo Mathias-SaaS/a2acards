@@ -50,6 +50,9 @@ For a crawled listing, update the hosted JSON and the next successful crawl can 
 | Full catalog with embedded Agent Cards | [`/registry/index.json`](https://a2acards.com/registry/index.json) |
 | Individual registry entry | `/registry/cards/<slug>.json` |
 | Registry's own Agent Card | [`/.well-known/agent-card.json`](https://a2acards.com/.well-known/agent-card.json) |
+| Agent guide | [`/llms.txt`](https://a2acards.com/llms.txt) |
+| Agent guide with every guide and listing | [`/llms-full.txt`](https://a2acards.com/llms-full.txt) |
+| Markdown view of a listing, category, or guide | `/cards/<slug>.md`, `/categories/<slug>.md`, `/guides/<slug>.md` |
 
 The registry JSON includes a `trust` object with the listing source, last recorded discovery check, A2A v1.0 schema result, declared endpoint hosts, ownership verification status, and listing report URL. Discovery and schema checks cover the listing document. Endpoint ownership is currently unverified, and the legacy `status` and `signed` fields describe card metadata only.
 
