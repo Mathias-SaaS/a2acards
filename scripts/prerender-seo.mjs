@@ -5,6 +5,13 @@ import { safeHttpUrl } from "../src/lib/listing-trust.js";
 import { CATEGORY_SLUGS, escapeHtml as esc } from "./render-home.mjs";
 import { INDEXNOW_KEY, SITE_ORIGIN, writeSeoIndex } from "./seo-index.mjs";
 import { renderStatsContent } from "./stats-report.mjs";
+import {
+  renderCardMarkdown,
+  renderCategoryMarkdown,
+  renderGuideMarkdown,
+  renderLlmsFullTxt,
+  renderLlmsMarkdownSection,
+} from "./agent-access.mjs";
 
 const rootDir = path.resolve(import.meta.dirname, "..");
 const distDir = path.join(rootDir, "dist");
@@ -100,6 +107,10 @@ function renderPageLayout(totalCards, activePath, mainHtml) {
     ${mainHtml}
     ${renderSharedFooter(activePath)}
     </div>`;
+}
+
+function markdownAlternate(href) {
+  return `<link rel="alternate" type="text/markdown" href="${esc(href)}" title="Markdown version" />`;
 }
 
 function renderStaticShell({ title, description, canonicalUrl, cssHref, jsonLd, headHtml = "", bodyHtml }) {
@@ -398,7 +409,8 @@ function renderCardPage(entry, related, totalCards, cssHref) {
     ${renderSharedFooter()}
   `;
 
-  return renderStaticShell({ title, description, canonicalUrl, cssHref, jsonLd, bodyHtml });
+  const headHtml = markdownAlternate(`/cards/${encodeURIComponent(entry.slug)}.md`);
+  return renderStaticShell({ title, description, canonicalUrl, cssHref, jsonLd, headHtml, bodyHtml });
 }
 
 function renderCategoryPage(category, catSlug, items, totalCards, cssHref) {
@@ -448,7 +460,8 @@ function renderCategoryPage(category, catSlug, items, totalCards, cssHref) {
     ${renderSharedFooter()}
   `;
 
-  return renderStaticShell({ title, description, canonicalUrl, cssHref, bodyHtml });
+  const headHtml = markdownAlternate(`/categories/${catSlug}.md`);
+  return renderStaticShell({ title, description, canonicalUrl, cssHref, headHtml, bodyHtml });
 }
 
 function renderStatsPage(fullIndex, cssHref) {
@@ -614,6 +627,7 @@ function main() {
 
   writePage("stats", renderStatsPage(fullIndex, cssHref));
 
+  const guideMarkdown = [];
   for (const { slug, title, description } of guides) {
     const canonicalUrl = `${SITE_ORIGIN}/guides/${slug}/`;
     const content = fs.readFileSync(path.join(rootDir, "src", "content", "guides", `${slug}.html`), "utf8");
@@ -622,9 +636,13 @@ function main() {
       description,
       canonicalUrl,
       cssHref,
+      headHtml: markdownAlternate(`/guides/${slug}.md`),
       bodyHtml: renderPageLayout(fullIndex.total, "guide", `<main class="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">${content}</main>`),
     }));
     sitemapUrls.push(canonicalUrl);
+    const markdown = renderGuideMarkdown(SITE_ORIGIN, { slug }, content);
+    guideMarkdown.push(markdown);
+    fs.writeFileSync(path.join(distDir, "guides", `${slug}.md`), markdown, "utf8");
   }
 
   fs.writeFileSync(path.join(distDir, "404.html"), renderStaticShell({
@@ -651,6 +669,11 @@ function main() {
   for (const [catName, catSlug] of Object.entries(CATEGORY_SLUGS)) {
     const items = byCat.get(catName) || [];
     writePage(`categories/${catSlug}`, renderCategoryPage(catName, catSlug, items, fullIndex.total, cssHref));
+    fs.writeFileSync(
+      path.join(distDir, "categories", `${catSlug}.md`),
+      renderCategoryMarkdown(SITE_ORIGIN, catName, catSlug, items),
+      "utf8"
+    );
     sitemapUrls.push(`${SITE_ORIGIN}/categories/${catSlug}/`);
   }
 
@@ -659,6 +682,11 @@ function main() {
       .filter((e) => e.slug !== entry.slug)
       .slice(0, 5);
     writePage(`cards/${entry.slug}`, renderCardPage(entry, sameCat, fullIndex.total, cssHref));
+    fs.writeFileSync(
+      path.join(distDir, "cards", `${entry.slug}.md`),
+      renderCardMarkdown(SITE_ORIGIN, entry, CATEGORY_SLUGS[entry.category] || "enterprise"),
+      "utf8"
+    );
     sitemapUrls.push(`${SITE_ORIGIN}/cards/${entry.slug}/`);
   }
 
@@ -707,6 +735,7 @@ Check the registry and open submissions for the same discovery URL first. To sub
 - [Ecosystem Stats](${SITE_ORIGIN}/stats/): Observed discovery URL reachability, schema validation, and declared bindings.
 ${guides.map(({ slug, title, description }) => `- [${title}](${SITE_ORIGIN}/guides/${slug}/): ${description}`).join("\n")}
 
+${renderLlmsMarkdownSection(SITE_ORIGIN, guides)}
 ## Categories
 
 ${Object.entries(CATEGORY_SLUGS)
@@ -717,9 +746,20 @@ ${Object.entries(CATEGORY_SLUGS)
   .join("\n")}
 `;
   fs.writeFileSync(path.join(distDir, "llms.txt"), llmsTxt, "utf8");
+  fs.writeFileSync(
+    path.join(distDir, "llms-full.txt"),
+    renderLlmsFullTxt({
+      origin: SITE_ORIGIN,
+      llmsTxt,
+      guideMarkdown,
+      entries: fullIndex.entries,
+      generatedAt: fullIndex.generatedAt || new Date().toISOString().slice(0, 10),
+    }),
+    "utf8"
+  );
 
   console.log(
-    `Pre-rendered ${sitemapUrls.length} sitemap pages, a 404 page, robots.txt, and llms.txt.`
+    `Pre-rendered ${sitemapUrls.length} sitemap pages, a 404 page, robots.txt, llms.txt, llms-full.txt, and Markdown views.`
   );
 }
 
