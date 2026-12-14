@@ -44,6 +44,10 @@ test("production assets migrate the app studio and keep the registry discoverabl
   assert.match(html.match(/<footer\b[\s\S]*?<\/footer>/)?.[0] ?? "", studioLink);
   assert.doesNotMatch(html, /href="\/apps\/?"/);
 
+  for (const route of ["/validator/rules/", "/validator/rules/interfaces-required/"]) {
+    assert.equal((await request(route)).status, 200, route);
+  }
+
   const sitemap = await request("/sitemap.xml");
   assert.equal(sitemap.status, 200);
   const xml = await sitemap.text();
