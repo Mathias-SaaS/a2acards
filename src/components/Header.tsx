@@ -1,4 +1,4 @@
-import { BarChart3, CheckCircle2, Code2, ExternalLink, Layers, Newspaper, PlusCircle } from "lucide-react";
+import { BarChart3, BookOpen, CheckCircle2, Code2, ExternalLink, Layers, Newspaper, PlusCircle } from "lucide-react";
 
 export type AppTab = "home" | "directory" | "validator" | "submit";
 
@@ -71,6 +71,13 @@ export function Header({ activeTab, onSelectTab, totalCards }: HeaderProps) {
               })}
 
               <a
+                href="/guides/"
+                className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-[#4F5866] transition-colors hover:bg-[#F1F3F6] hover:text-[#111418]"
+              >
+                <BookOpen className="h-3.5 w-3.5 shrink-0" />
+                <span>Learn A2A</span>
+              </a>
+              <a
                 href="/news/"
                 className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-[#4F5866] transition-colors hover:bg-[#F1F3F6] hover:text-[#111418]"
               >
@@ -135,6 +142,13 @@ export function Header({ activeTab, onSelectTab, totalCards }: HeaderProps) {
               </button>
             );
           })}
+          <a
+            href="/guides/"
+            className="inline-flex h-8 items-center justify-center gap-1 rounded-md px-2.5 text-[12px] font-medium text-[#4F5866] hover:bg-[#F1F3F6] hover:text-[#111418]"
+          >
+            <BookOpen className="h-3.5 w-3.5 shrink-0" />
+            <span>Learn</span>
+          </a>
           <a
             href="/news/"
             className="inline-flex h-8 items-center justify-center gap-1 rounded-md px-2.5 text-[12px] font-medium text-[#4F5866] hover:bg-[#F1F3F6] hover:text-[#111418]"

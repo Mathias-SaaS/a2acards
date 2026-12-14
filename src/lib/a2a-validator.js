@@ -33,6 +33,45 @@ function parseHttpUrl(value) {
   }
 }
 
+const GRPC_HOSTNAME_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/;
+const GRPC_TARGET_RE = /^(?:dns:\/\/\/)?(\[[^\]]*\]|[^:\[\]]+):(\d{1,5})$/;
+
+/** Returns the normalized host of a bracketed IPv6 literal such as `[::1]`, or null if it is not a valid IPv6 address. */
+function parseBracketedIpv6(value) {
+  if (!/^\[[0-9A-Fa-f:.]+\]$/.test(value)) return null;
+  try {
+    // The WHATWG URL parser implements the full IPv6 grammar and rejects malformed literals.
+    return new URL(`http://${value}/`).hostname;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Parses a gRPC target written as `hostname:port`, `[ipv6]:port`, or `dns:///hostname:port`.
+ * Returns `{ host, port }` or null.
+ * @param {unknown} value
+ */
+export function parseGrpcTarget(value) {
+  if (!isNonEmptyString(value)) return null;
+  const match = GRPC_TARGET_RE.exec(value.trim());
+  if (!match) return null;
+  const port = Number(match[2]);
+  if (!(port > 0 && port <= 65535)) return null;
+  const rawHost = match[1];
+  const host = rawHost.startsWith("[")
+    ? parseBracketedIpv6(rawHost)
+    : GRPC_HOSTNAME_RE.test(rawHost)
+      ? rawHost.toLowerCase()
+      : null;
+  return host ? { host, port } : null;
+}
+
+/** True for a valid gRPC target written as `hostname:port` (see parseGrpcTarget). */
+export function isGrpcHostPort(value) {
+  return parseGrpcTarget(value) !== null;
+}
+
 /**
  * Extracts normalized transport interfaces from either A2A v1.0 (`supportedInterfaces`)
  * or legacy v0.3 (`url` + `preferredTransport` + `additionalInterfaces`).
@@ -90,11 +129,12 @@ export function extractInterfaces(card) {
  * @param {unknown} input
  */
 export function validateAgentCard(input) {
-  /** @type {Array<{path: string, message: string, severity: "error" | "warning", hint?: string}>} */
+  /** @type {Array<{rule: string, path: string, message: string, severity: "error" | "warning", hint?: string}>} */
   const issues = [];
 
   if (!isRecord(input)) {
     issues.push({
+      rule: "card-not-object",
       path: "$",
       severity: "error",
       message: "Agent Card root must be a JSON object.",
@@ -112,6 +152,7 @@ export function validateAgentCard(input) {
   if ("url" in input) {
     hasLegacyFields = true;
     issues.push({
+      rule: "legacy-top-level-url",
       path: "url",
       severity: "warning",
       message: "Top-level `url` was removed in A2A v1.0.",
@@ -121,6 +162,7 @@ export function validateAgentCard(input) {
   if ("protocolVersion" in input) {
     hasLegacyFields = true;
     issues.push({
+      rule: "legacy-top-level-protocol-version",
       path: "protocolVersion",
       severity: "warning",
       message: "Top-level `protocolVersion` was removed in A2A v1.0.",
@@ -130,6 +172,7 @@ export function validateAgentCard(input) {
   if ("preferredTransport" in input || "additionalInterfaces" in input) {
     hasLegacyFields = true;
     issues.push({
+      rule: "legacy-preferred-transport",
       path: "preferredTransport",
       severity: "warning",
       message: "`preferredTransport` and `additionalInterfaces` were replaced in A2A v1.0.",
@@ -139,6 +182,7 @@ export function validateAgentCard(input) {
   if ("supportsAuthenticatedExtendedCard" in input) {
     hasLegacyFields = true;
     issues.push({
+      rule: "legacy-extended-card-flag",
       path: "supportsAuthenticatedExtendedCard",
       severity: "warning",
       message: "`supportsAuthenticatedExtendedCard` moved under `capabilities.extendedAgentCard` in A2A v1.0.",
@@ -148,6 +192,7 @@ export function validateAgentCard(input) {
   // Required identity fields
   if (!isNonEmptyString(input.name)) {
     issues.push({
+      rule: "name-required",
       path: "name",
       severity: "error",
       message: "`name` is required and must be a non-empty string.",
@@ -155,6 +200,7 @@ export function validateAgentCard(input) {
   }
   if (!isNonEmptyString(input.description)) {
     issues.push({
+      rule: "description-required",
       path: "description",
       severity: "error",
       message: "`description` is required and must be a non-empty string.",
@@ -162,6 +208,7 @@ export function validateAgentCard(input) {
   }
   if (!isNonEmptyString(input.version)) {
     issues.push({
+      rule: "version-required",
       path: "version",
       severity: "error",
       message: "`version` is required (your agent's release version, e.g. `1.0.0`).",
@@ -171,6 +218,7 @@ export function validateAgentCard(input) {
   // supportedInterfaces
   if (!Array.isArray(input.supportedInterfaces) || input.supportedInterfaces.length === 0) {
     issues.push({
+      rule: "interfaces-required",
       path: "supportedInterfaces",
       severity: "error",
       message: "`supportedInterfaces` is required and must contain at least one interface entry.",
@@ -181,6 +229,7 @@ export function validateAgentCard(input) {
       const prefix = `supportedInterfaces[${index}]`;
       if (!isRecord(iface)) {
         issues.push({
+          rule: "interface-not-object",
           path: prefix,
           severity: "error",
           message: "Interface entry must be an object.",
@@ -188,14 +237,22 @@ export function validateAgentCard(input) {
         return;
       }
       const parsedUrl = parseHttpUrl(iface.url);
-      if (!parsedUrl) {
+      const isGrpcAddress = iface.protocolBinding === "GRPC" && isGrpcHostPort(iface.url);
+      if (!parsedUrl && isGrpcAddress) {
+        // v1.0.0 describes an HTTPS URL, but later drafts of the spec describe a "hostname:port"
+        // address for gRPC, and gRPC clients take that form, so accept it.
+      } else if (!parsedUrl) {
         issues.push({
+          rule: "interface-url-invalid",
           path: `${prefix}.url`,
           severity: "error",
-          message: "Interface `url` must be an absolute HTTP(S) URL.",
+          message: iface.protocolBinding === "GRPC"
+            ? "Interface `url` must be an absolute HTTP(S) URL or a `hostname:port` gRPC address."
+            : "Interface `url` must be an absolute HTTP(S) URL.",
         });
       } else if (parsedUrl.protocol === "http:" && parsedUrl.hostname !== "localhost" && parsedUrl.hostname !== "127.0.0.1") {
         issues.push({
+          rule: "interface-url-not-https",
           path: `${prefix}.url`,
           severity: "warning",
           message: "Production A2A endpoints should use HTTPS.",
@@ -204,12 +261,14 @@ export function validateAgentCard(input) {
 
       if (!isNonEmptyString(iface.protocolBinding)) {
         issues.push({
+          rule: "interface-binding-required",
           path: `${prefix}.protocolBinding`,
           severity: "error",
           message: "`protocolBinding` is required (e.g. `JSONRPC`, `HTTP+JSON`, or `GRPC`).",
         });
       } else if (!CORE_PROTOCOL_BINDINGS.includes(iface.protocolBinding)) {
         issues.push({
+          rule: "interface-binding-noncore",
           path: `${prefix}.protocolBinding`,
           severity: "warning",
           message: `Non-core protocolBinding \`${iface.protocolBinding}\`. Official v1.0 core bindings are JSONRPC, HTTP+JSON, and GRPC.`,
@@ -218,6 +277,7 @@ export function validateAgentCard(input) {
 
       if (!isNonEmptyString(iface.protocolVersion)) {
         issues.push({
+          rule: "interface-version-required",
           path: `${prefix}.protocolVersion`,
           severity: "error",
           message: "`protocolVersion` is required on each interface (e.g. `1.0`).",
@@ -229,6 +289,7 @@ export function validateAgentCard(input) {
   // capabilities
   if (!isRecord(input.capabilities)) {
     issues.push({
+      rule: "capabilities-required",
       path: "capabilities",
       severity: "error",
       message: "`capabilities` object is required.",
@@ -237,6 +298,7 @@ export function validateAgentCard(input) {
     for (const flag of ["streaming", "pushNotifications", "extendedAgentCard"]) {
       if (flag in input.capabilities && typeof input.capabilities[flag] !== "boolean") {
         issues.push({
+          rule: "capability-not-boolean",
           path: `capabilities.${flag}`,
           severity: "error",
           message: `\`capabilities.${flag}\` must be a boolean.`,
@@ -249,6 +311,7 @@ export function validateAgentCard(input) {
   for (const field of ["defaultInputModes", "defaultOutputModes"]) {
     if (!Array.isArray(input[field]) || input[field].length === 0) {
       issues.push({
+        rule: "media-modes-required",
         path: field,
         severity: "error",
         message: `\`${field}\` is required and must list at least one MIME media type (e.g. \`text/plain\`).`,
@@ -257,12 +320,14 @@ export function validateAgentCard(input) {
       input[field].forEach((mode, idx) => {
         if (!isNonEmptyString(mode)) {
           issues.push({
+            rule: "media-type-empty",
             path: `${field}[${idx}]`,
             severity: "error",
             message: "Media type must be a non-empty string.",
           });
         } else if (!MIME_RE.test(mode)) {
           issues.push({
+            rule: "media-type-nonstandard",
             path: `${field}[${idx}]`,
             severity: "warning",
             message: `\`${mode}\` does not look like a standard MIME type (e.g. \`text/plain\`, \`application/json\`).`,
@@ -275,6 +340,7 @@ export function validateAgentCard(input) {
   // skills
   if (!Array.isArray(input.skills) || input.skills.length === 0) {
     issues.push({
+      rule: "skills-required",
       path: "skills",
       severity: "error",
       message: "`skills` is required and must declare at least one skill.",
@@ -285,6 +351,7 @@ export function validateAgentCard(input) {
       const prefix = `skills[${idx}]`;
       if (!isRecord(skill)) {
         issues.push({
+          rule: "skill-not-object",
           path: prefix,
           severity: "error",
           message: "Skill entry must be an object.",
@@ -293,12 +360,14 @@ export function validateAgentCard(input) {
       }
       if (!isNonEmptyString(skill.id)) {
         issues.push({
+          rule: "skill-id-required",
           path: `${prefix}.id`,
           severity: "error",
           message: "Skill `id` is required.",
         });
       } else if (seenIds.has(skill.id)) {
         issues.push({
+          rule: "skill-id-duplicate",
           path: `${prefix}.id`,
           severity: "error",
           message: `Duplicate skill id \`${skill.id}\`.`,
@@ -309,6 +378,7 @@ export function validateAgentCard(input) {
 
       if (!isNonEmptyString(skill.name)) {
         issues.push({
+          rule: "skill-name-required",
           path: `${prefix}.name`,
           severity: "error",
           message: "Skill `name` is required.",
@@ -316,6 +386,7 @@ export function validateAgentCard(input) {
       }
       if (!isNonEmptyString(skill.description)) {
         issues.push({
+          rule: "skill-description-required",
           path: `${prefix}.description`,
           severity: "error",
           message: "Skill `description` is required.",
@@ -323,6 +394,7 @@ export function validateAgentCard(input) {
       }
       if (!Array.isArray(skill.tags) || skill.tags.length === 0 || !skill.tags.every(isNonEmptyString)) {
         issues.push({
+          rule: "skill-tags-required",
           path: `${prefix}.tags`,
           severity: "error",
           message: "Skill `tags` is required and must contain at least one non-empty string.",
@@ -335,6 +407,7 @@ export function validateAgentCard(input) {
   if ("provider" in input && input.provider !== undefined && input.provider !== null) {
     if (!isRecord(input.provider) || !isNonEmptyString(input.provider.organization) || !parseHttpUrl(input.provider.url)) {
       issues.push({
+        rule: "provider-invalid",
         path: "provider",
         severity: "error",
         message: "`provider` must include `organization` and a valid HTTP(S) `url`.",
@@ -344,6 +417,7 @@ export function validateAgentCard(input) {
 
   if ("documentationUrl" in input && input.documentationUrl !== undefined && input.documentationUrl !== null && !parseHttpUrl(input.documentationUrl)) {
     issues.push({
+      rule: "documentation-url-invalid",
       path: "documentationUrl",
       severity: "error",
       message: "`documentationUrl` must be a valid HTTP(S) URL.",
@@ -352,6 +426,7 @@ export function validateAgentCard(input) {
 
   if ("iconUrl" in input && input.iconUrl !== undefined && input.iconUrl !== null && !parseHttpUrl(input.iconUrl)) {
     issues.push({
+      rule: "icon-url-invalid",
       path: "iconUrl",
       severity: "error",
       message: "`iconUrl` must be a valid HTTP(S) URL.",

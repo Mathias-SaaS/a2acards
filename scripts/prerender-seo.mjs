@@ -5,6 +5,7 @@ import { safeHttpUrl } from "../src/lib/listing-trust.js";
 import { CATEGORY_SLUGS, escapeHtml as esc } from "./render-home.mjs";
 import { INDEXNOW_KEY, SITE_ORIGIN, writeSeoIndex } from "./seo-index.mjs";
 import { renderStatsContent } from "./stats-report.mjs";
+import { VALIDATOR_RULE_GROUPS, VALIDATOR_RULES, validatorRulePath } from "../src/lib/validator-rules.js";
 import {
   articleJsonLd,
   loadArticles,
@@ -21,18 +22,10 @@ const distDir = path.join(rootDir, "dist");
 const generatedDir = path.join(rootDir, "src", "generated");
 
 const PAGE_SIZE = 24;
-const guides = [
-  {
-    slug: "publish-a2a-agent-card",
-    title: "How to publish and submit an A2A Agent Card",
-    description: "Host and validate a public Agent Card, then submit it through GitHub or the machine-readable submission contract.",
-  },
-  {
-    slug: "a2a-v0-3-to-v1",
-    title: "How to migrate an A2A Agent Card from v0.3 to v1.0",
-    description: "Move legacy discovery fields to supportedInterfaces and validate your v1.0 card and declared endpoint.",
-  },
-];
+const guidesDir = path.join(rootDir, "src", "content", "guides");
+const guideCatalog = JSON.parse(fs.readFileSync(path.join(guidesDir, "guides.json"), "utf8"));
+const guides = guideCatalog.guides;
+const guideSections = guideCatalog.sections;
 
 function findCssHref(indexHtml) {
   const match = indexHtml.match(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/);
@@ -51,6 +44,7 @@ function renderSharedHeader(totalCards, activePath) {
   const isHome = activePath === "home";
   const nav = [
     { href: "/directory/", label: isHome ? "Directory" : `Directory (${totalCards})`, key: "directory" },
+    { href: "/guides/", label: "Learn A2A", key: "guide" },
     { href: "/news/", label: "News", key: "news" },
     { href: "/validator/", label: "Validator", key: "validator" },
     { href: "/stats/", label: "Stats", key: "stats" },
@@ -96,6 +90,7 @@ function renderSharedFooter(activePath) {
         <a href="/sitemap.xml" class="font-mono hover:text-[#0A7C59] hover:underline">/sitemap.xml</a>
       </div>
       <div class="flex items-center gap-4">
+        <a href="/guides/" class="hover:text-[#111418] hover:underline">Learn A2A</a>
         <a href="/news/" class="hover:text-[#111418] hover:underline">News</a>
         <a href="/stats/" class="hover:text-[#111418] hover:underline">Ecosystem Stats</a>
         <a href="/validator/" class="hover:text-[#111418] hover:underline">Validator</a>
@@ -141,6 +136,155 @@ function renderStaticShell({ title, description, canonicalUrl, cssHref, jsonLd, 
     ${bodyHtml}
   </body>
 </html>\n`;
+}
+
+const linkClass = "font-medium text-[#176345] underline underline-offset-2";
+
+function formatGuideDate(isoDate) {
+  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
+}
+
+function guideSectionTitle(sectionId) {
+  return guideSections.find((section) => section.id === sectionId)?.title ?? "Guides";
+}
+
+function guideJsonLd(guide, canonicalUrl) {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "@id": `${canonicalUrl}#article`,
+        headline: guide.title,
+        description: guide.description,
+        url: canonicalUrl,
+        mainEntityOfPage: canonicalUrl,
+        datePublished: guide.datePublished,
+        dateModified: guide.dateModified,
+        inLanguage: "en",
+        keywords: (guide.keywords || []).join(", "),
+        articleSection: guideSectionTitle(guide.section),
+        isPartOf: { "@type": "CollectionPage", "@id": `${SITE_ORIGIN}/guides/`, name: "Learn A2A" },
+        about: { "@type": "Thing", name: "Agent2Agent (A2A) protocol", sameAs: "https://a2a-protocol.org/" },
+        author: { "@type": "Organization", name: "a2acards.com", url: `${SITE_ORIGIN}/` },
+        publisher: { "@type": "Organization", name: "a2acards.com", url: `${SITE_ORIGIN}/`, logo: { "@type": "ImageObject", url: `${SITE_ORIGIN}/favicon.svg` } },
+        image: `${SITE_ORIGIN}/og-card.svg`,
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_ORIGIN}/` },
+          { "@type": "ListItem", position: 2, name: "Learn A2A", item: `${SITE_ORIGIN}/guides/` },
+          { "@type": "ListItem", position: 3, name: guide.navTitle || guide.title, item: canonicalUrl },
+        ],
+      },
+    ],
+  };
+}
+
+function renderGuideBreadcrumb(guide) {
+  return `<nav aria-label="Breadcrumb" class="mx-auto mb-6 max-w-3xl text-[13px] text-[#6B7482]">
+        <ol class="flex flex-wrap items-center gap-1.5">
+          <li><a href="/" class="hover:text-[#111418] hover:underline">Home</a></li>
+          <li aria-hidden="true">/</li>
+          <li><a href="/guides/" class="hover:text-[#111418] hover:underline">Learn A2A</a></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" class="text-[#111418]">${esc(guide.navTitle || guide.title)}</li>
+        </ol>
+      </nav>`;
+}
+
+function renderGuideFooter(guide, previous, next) {
+  const updated = `<p class="text-[13px] text-[#6B7482]">Last updated <time datetime="${esc(guide.dateModified)}">${esc(formatGuideDate(guide.dateModified))}</time>. Checked against the <a class="${linkClass}" href="https://a2a-protocol.org/latest/specification/">A2A v1.0 specification</a>.</p>`;
+  const pager = [
+    previous
+      ? `<a href="/guides/${esc(previous.slug)}/" class="block rounded-lg border border-[#E2E6EC] bg-white p-4 hover:border-[#98A2B3]"><span class="block text-[12px] text-[#6B7482]">Previous</span><span class="mt-1 block text-sm font-medium text-[#111418]">${esc(previous.navTitle || previous.title)}</span></a>`
+      : "<span></span>",
+    next
+      ? `<a href="/guides/${esc(next.slug)}/" class="block rounded-lg border border-[#E2E6EC] bg-white p-4 text-right hover:border-[#98A2B3]"><span class="block text-[12px] text-[#6B7482]">Next</span><span class="mt-1 block text-sm font-medium text-[#111418]">${esc(next.navTitle || next.title)}</span></a>`
+      : "<span></span>",
+  ].join("\n          ");
+  return `<footer class="mx-auto mt-10 max-w-3xl space-y-4 border-t border-[#E2E6EC] pt-6">
+        ${updated}
+        <nav aria-label="More guides" class="grid gap-3 sm:grid-cols-2">
+          ${pager}
+        </nav>
+        <p class="text-[13px] text-[#6B7482]"><a class="${linkClass}" href="/guides/">All A2A guides</a> · <a class="${linkClass}" href="/validator/">Validate an Agent Card</a> · <a class="${linkClass}" href="/directory/">Browse public agents</a></p>
+      </footer>`;
+}
+
+function renderGuidesHub(totalCards, cssHref) {
+  const canonicalUrl = `${SITE_ORIGIN}/guides/`;
+  const title = "Learn A2A: technical guides to the Agent2Agent protocol";
+  const description = "Technical guides to the A2A protocol: how it works, Agent Card fields and examples, tasks and messages, JSON-RPC, gRPC and HTTP+JSON, security, signing, and SDKs.";
+  const sectionsHtml = guideSections
+    .map((section) => {
+      const items = guides.filter((guide) => guide.section === section.id);
+      if (!items.length) return "";
+      return `<section class="space-y-3" aria-labelledby="section-${esc(section.id)}">
+          <h2 id="section-${esc(section.id)}" class="text-xl font-semibold text-[#111418]">${esc(section.title)}</h2>
+          <ul class="grid gap-3 sm:grid-cols-2">
+            ${items
+              .map(
+                (guide) => `<li><a href="/guides/${esc(guide.slug)}/" class="block h-full rounded-lg border border-[#E2E6EC] bg-white p-4 hover:border-[#98A2B3]">
+              <span class="block text-[15px] font-semibold text-[#111418]">${esc(guide.title)}</span>
+              <span class="mt-1.5 block text-[13px] leading-relaxed text-[#4F5866]">${esc(guide.description)}</span>
+            </a></li>`
+              )
+              .join("\n            ")}
+          </ul>
+        </section>`;
+    })
+    .join("\n        ");
+  const orderedGuides = guideSections.flatMap((section) => guides.filter((guide) => guide.section === section.id));
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "@id": canonicalUrl,
+        name: "Learn A2A",
+        headline: title,
+        description,
+        url: canonicalUrl,
+        inLanguage: "en",
+        about: { "@type": "Thing", name: "Agent2Agent (A2A) protocol", sameAs: "https://a2a-protocol.org/" },
+        mainEntity: {
+          "@type": "ItemList",
+          itemListElement: orderedGuides.map((guide, index) => ({
+            "@type": "ListItem",
+            position: index + 1,
+            url: `${SITE_ORIGIN}/guides/${guide.slug}/`,
+            name: guide.title,
+          })),
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_ORIGIN}/` },
+          { "@type": "ListItem", position: 2, name: "Learn A2A", item: canonicalUrl },
+        ],
+      },
+    ],
+  };
+  return renderStaticShell({
+    title: `${title} | a2acards.com`,
+    description,
+    canonicalUrl,
+    cssHref,
+    jsonLd,
+    bodyHtml: renderPageLayout(totalCards, "guide", `<main class="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
+      <div class="mx-auto max-w-3xl space-y-8">
+        <header class="space-y-3 border-b border-[#E2E6EC] pb-6">
+          <h1 class="text-3xl font-semibold leading-tight text-[#111418] sm:text-4xl">Learn A2A</h1>
+          <p class="text-base leading-relaxed text-[#4F5866]">Technical guides to the Agent2Agent (A2A) protocol, written against the v1.0 specification. Start with <a class="${linkClass}" href="/guides/what-is-a2a/">what A2A is</a>, then go deeper into Agent Cards, the protocol bindings, security, and the SDKs.</p>
+        </header>
+        ${sectionsHtml}
+        <p class="text-[13px] text-[#6B7482]">Have a card to check? Use the <a class="${linkClass}" href="/validator/">A2A v1.0 validator</a> or browse <a class="${linkClass}" href="/directory/">public Agent Cards</a> for real examples.</p>
+      </div>
+    </main>`),
+  });
 }
 
 function renderListingTrust(trust) {
@@ -365,7 +509,11 @@ function renderCardPage(entry, related, totalCards, cssHref) {
                       issue.severity === "error"
                         ? "border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]"
                         : "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]"
-                    } px-2.5 py-1.5"><code class="font-semibold">${esc(issue.path)}</code>: ${esc(issue.message)}</li>`
+                    } px-2.5 py-1.5"><code class="font-semibold">${esc(issue.path)}</code>: ${esc(issue.message)}${
+                      validatorRulePath(issue.rule)
+                        ? ` <a href="${validatorRulePath(issue.rule)}" class="whitespace-nowrap font-medium underline underline-offset-2">How to fix</a>`
+                        : ""
+                    }</li>`
                   )
                   .join("")}
               </ul>`
@@ -411,6 +559,206 @@ function renderCardPage(entry, related, totalCards, cssHref) {
   `;
 
   return renderStaticShell({ title, description, canonicalUrl, cssHref, jsonLd, bodyHtml });
+}
+
+function collectRuleHits(entries) {
+  const hits = new Map(VALIDATOR_RULES.map((rule) => [rule.id, []]));
+  let checked = 0;
+  for (const entry of entries) {
+    if (entry.mcpUrl || !entry.card) continue;
+    checked += 1;
+    const result = validateAgentCard(entry.card);
+    const seen = new Set();
+    for (const issue of [...result.errors, ...result.warnings]) {
+      if (!issue.rule || seen.has(issue.rule) || !hits.has(issue.rule)) continue;
+      seen.add(issue.rule);
+      hits.get(issue.rule).push(entry);
+    }
+  }
+  return { hits, checked };
+}
+
+function severityBadge(severity) {
+  return severity === "error"
+    ? '<span class="rounded border border-[#FECACA] bg-[#FEF2F2] px-1.5 py-0.5 text-[11px] font-semibold uppercase text-[#991B1B]">Error</span>'
+    : '<span class="rounded border border-[#FDE68A] bg-[#FFFBEB] px-1.5 py-0.5 text-[11px] font-semibold uppercase text-[#92400E]">Warning</span>';
+}
+
+function rulesBreadcrumbJsonLd(items) {
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: items.map(([name, item], index) => ({ "@type": "ListItem", position: index + 1, name, item })),
+  };
+}
+
+function renderRulesBreadcrumb(items) {
+  return `<nav aria-label="Breadcrumb" class="mb-6 text-[13px] text-[#6B7482]">
+        <ol class="flex flex-wrap items-center gap-1.5">
+          ${items
+            .map(([name, href], index) =>
+              index === items.length - 1
+                ? `<li aria-current="page" class="text-[#111418]">${esc(name)}</li>`
+                : `<li><a href="${esc(href)}" class="hover:text-[#111418] hover:underline">${esc(name)}</a></li><li aria-hidden="true">/</li>`
+            )
+            .join("")}
+        </ol>
+      </nav>`;
+}
+
+const ruleCodeClass = "overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]";
+const ruleLinkClass = "font-medium text-[#176345] underline underline-offset-2";
+
+function renderRuleIndexPage({ hits, checked }, totalCards, cssHref) {
+  const canonicalUrl = `${SITE_ORIGIN}/validator/rules/`;
+  const title = "A2A Agent Card validation rules";
+  const description = `Every check the a2acards A2A v1.0 validator runs, what each error or warning means, and how to fix it, with counts from ${checked} public Agent Cards.`;
+  const groupsHtml = VALIDATOR_RULE_GROUPS.map((group) => {
+    const rules = VALIDATOR_RULES.filter((rule) => rule.group === group.id);
+    return `<section class="space-y-3" aria-labelledby="group-${esc(group.id)}">
+        <h2 id="group-${esc(group.id)}" class="text-lg font-semibold text-[#111418]">${esc(group.title)}</h2>
+        <div class="overflow-x-auto rounded-lg border border-[#E2E6EC] bg-white">
+          <table class="w-full text-left text-[13px]">
+            <thead class="border-b border-[#E2E6EC] bg-[#F7F8FA] text-[12px] text-[#6B7482]">
+              <tr><th class="px-3 py-2 font-medium">Rule</th><th class="px-3 py-2 font-medium">Level</th><th class="px-3 py-2 text-right font-medium">Cards affected</th></tr>
+            </thead>
+            <tbody class="divide-y divide-[#EEF0F4]">
+              ${rules
+                .map(
+                  (rule) => `<tr>
+                <td class="px-3 py-2.5"><a href="/validator/rules/${esc(rule.id)}/" class="font-medium text-[#111418] hover:text-[#0A7C59] hover:underline">${esc(rule.title)}</a><div class="mt-0.5 font-mono text-[11px] text-[#6B7482]">${esc(rule.id)}</div></td>
+                <td class="px-3 py-2.5">${severityBadge(rule.severity)}</td>
+                <td class="px-3 py-2.5 text-right font-mono text-[12px] text-[#4F5866]">${hits.get(rule.id).length}</td>
+              </tr>`
+                )
+                .join("")}
+            </tbody>
+          </table>
+        </div>
+      </section>`;
+  }).join("\n      ");
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "@id": canonicalUrl,
+        name: title,
+        description,
+        url: canonicalUrl,
+        inLanguage: "en",
+        mainEntity: {
+          "@type": "ItemList",
+          itemListElement: VALIDATOR_RULES.map((rule, index) => ({
+            "@type": "ListItem",
+            position: index + 1,
+            url: `${SITE_ORIGIN}/validator/rules/${rule.id}/`,
+            name: rule.title,
+          })),
+        },
+      },
+      rulesBreadcrumbJsonLd([
+        ["Home", `${SITE_ORIGIN}/`],
+        ["Validator", `${SITE_ORIGIN}/validator/`],
+        ["Rules", canonicalUrl],
+      ]),
+    ],
+  };
+  return renderStaticShell({
+    title: `${title} | a2acards.com`,
+    description,
+    canonicalUrl,
+    cssHref,
+    jsonLd,
+    bodyHtml: renderPageLayout(totalCards, "validator", `<main class="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
+      ${renderRulesBreadcrumb([["Home", "/"], ["Validator", "/validator/"], ["Rules", ""]])}
+      <div class="space-y-8">
+        <header class="space-y-3 border-b border-[#E2E6EC] pb-6">
+          <h1 class="text-3xl font-semibold leading-tight text-[#111418]">A2A Agent Card validation rules</h1>
+          <p class="text-base leading-relaxed text-[#4F5866]">These are the checks the <a class="${ruleLinkClass}" href="/validator/">A2A v1.0 validator</a> runs on an Agent Card. Errors break the v1.0 schema. Warnings point to v0.3 leftovers or values that some clients may not accept. The counts come from the ${checked} public Agent Cards in this directory.</p>
+        </header>
+        ${groupsHtml}
+      </div>
+    </main>`),
+  });
+}
+
+function renderRulePage(rule, affected, checked, totalCards, cssHref) {
+  const canonicalUrl = `${SITE_ORIGIN}/validator/rules/${rule.id}/`;
+  const levelWord = rule.severity === "error" ? "error" : "warning";
+  const title = `A2A validator ${levelWord}: ${rule.title}`;
+  const description = `${rule.summary} How to fix the ${rule.id} ${levelWord} in an A2A Agent Card.`.slice(0, 300);
+  const examples = affected.slice(0, 12);
+  const affectedHtml = affected.length
+    ? `<p class="text-sm leading-relaxed text-[#4F5866]">${affected.length} of ${checked} public Agent Cards in the directory currently trigger this rule${
+        examples.length < affected.length ? `. Here are ${examples.length} of them` : ""
+      }.</p>
+        <ul class="flex flex-wrap gap-2">
+          ${examples
+            .map(
+              (entry) => `<li><a href="/cards/${encodeURIComponent(entry.slug)}/" class="inline-flex rounded border border-[#E2E6EC] bg-white px-2 py-1 text-[12px] text-[#111418] hover:border-[#98A2B3]">${esc(entry.card?.name || entry.slug)}</a></li>`
+            )
+            .join("\n          ")}
+        </ul>`
+    : `<p class="text-sm leading-relaxed text-[#4F5866]">None of the ${checked} public Agent Cards in the directory trigger this rule right now.</p>`;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "@id": `${canonicalUrl}#article`,
+        headline: title,
+        description,
+        url: canonicalUrl,
+        mainEntityOfPage: canonicalUrl,
+        inLanguage: "en",
+        about: { "@type": "Thing", name: "A2A Agent Card", sameAs: "https://a2a-protocol.org/latest/specification/" },
+        publisher: { "@type": "Organization", name: "a2acards.com", url: `${SITE_ORIGIN}/` },
+      },
+      rulesBreadcrumbJsonLd([
+        ["Home", `${SITE_ORIGIN}/`],
+        ["Validator", `${SITE_ORIGIN}/validator/`],
+        ["Rules", `${SITE_ORIGIN}/validator/rules/`],
+        [rule.title, canonicalUrl],
+      ]),
+    ],
+  };
+  return renderStaticShell({
+    title: `${rule.title} (A2A Agent Card ${levelWord}) | a2acards.com`,
+    description,
+    canonicalUrl,
+    cssHref,
+    jsonLd,
+    bodyHtml: renderPageLayout(totalCards, "validator", `<main class="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
+      ${renderRulesBreadcrumb([["Home", "/"], ["Validator", "/validator/"], ["Rules", "/validator/rules/"], [rule.title, ""]])}
+      <article class="space-y-8">
+        <header class="space-y-3 border-b border-[#E2E6EC] pb-6">
+          <div class="flex flex-wrap items-center gap-2">${severityBadge(rule.severity)}<code class="rounded bg-[#F1F3F6] px-1.5 py-0.5 text-[12px] text-[#111418]">${esc(rule.id)}</code><span class="text-[12px] text-[#6B7482]">Field: <code>${esc(rule.field)}</code></span></div>
+          <h1 class="text-3xl font-semibold leading-tight text-[#111418]">${esc(rule.title)}</h1>
+          <p class="text-base leading-relaxed text-[#4F5866]">${esc(rule.summary)}</p>
+        </header>
+        <section class="space-y-3" aria-labelledby="why">
+          <h2 id="why" class="text-xl font-semibold text-[#111418]">Why it happens</h2>
+          <p class="text-sm leading-relaxed text-[#4F5866]">${esc(rule.cause)}</p>
+        </section>
+        <section class="space-y-3" aria-labelledby="fix">
+          <h2 id="fix" class="text-xl font-semibold text-[#111418]">How to fix it</h2>
+          <p class="text-sm leading-relaxed text-[#4F5866]">${esc(rule.fix)}</p>
+          ${rule.before ? `<p class="text-[13px] font-medium text-[#111418]">Before</p>
+          <pre class="${ruleCodeClass}"><code class="language-json">${esc(rule.before)}</code></pre>
+          <p class="text-[13px] font-medium text-[#111418]">After</p>` : ""}
+          <pre class="${ruleCodeClass}"><code class="language-json">${esc(rule.after)}</code></pre>
+          <p class="text-sm leading-relaxed text-[#4F5866]">Paste your card into the <a class="${ruleLinkClass}" href="/validator/">A2A v1.0 validator</a> to check the fix. Reference: <a class="${ruleLinkClass}" href="${esc(rule.specUrl)}">A2A specification</a>${
+            rule.guideUrl ? ` · <a class="${ruleLinkClass}" href="${esc(rule.guideUrl)}">v0.3 to v1.0 migration guide</a>` : ""
+          }.</p>
+        </section>
+        <section class="space-y-3" aria-labelledby="in-directory">
+          <h2 id="in-directory" class="text-xl font-semibold text-[#111418]">In the directory</h2>
+          ${affectedHtml}
+        </section>
+        <p class="text-[13px] text-[#6B7482]"><a class="${ruleLinkClass}" href="/validator/rules/">All validation rules</a></p>
+      </article>
+    </main>`),
+  });
 }
 
 function renderCategoryPage(category, catSlug, items, totalCards, cssHref) {
@@ -626,18 +974,29 @@ function main() {
 
   writePage("stats", renderStatsPage(fullIndex, cssHref));
 
-  for (const { slug, title, description } of guides) {
-    const canonicalUrl = `${SITE_ORIGIN}/guides/${slug}/`;
-    const content = fs.readFileSync(path.join(rootDir, "src", "content", "guides", `${slug}.html`), "utf8");
-    writePage(`guides/${slug}`, renderStaticShell({
-      title: `${title} | a2acards.com`,
-      description,
+  writePage("guides", renderGuidesHub(fullIndex.total, cssHref));
+  sitemapUrls.push(`${SITE_ORIGIN}/guides/`);
+
+  const orderedGuides = guideSections.flatMap((section) => guides.filter((guide) => guide.section === section.id));
+  orderedGuides.forEach((guide, index) => {
+    const canonicalUrl = `${SITE_ORIGIN}/guides/${guide.slug}/`;
+    const content = fs.readFileSync(path.join(guidesDir, `${guide.slug}.html`), "utf8");
+    writePage(`guides/${guide.slug}`, renderStaticShell({
+      title: `${guide.title} | a2acards.com`,
+      description: guide.description,
       canonicalUrl,
       cssHref,
-      bodyHtml: renderPageLayout(fullIndex.total, "guide", `<main class="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">${content}</main>`),
+      jsonLd: guideJsonLd(guide, canonicalUrl),
+      headHtml: `<meta property="article:published_time" content="${esc(guide.datePublished)}" />
+    <meta property="article:modified_time" content="${esc(guide.dateModified)}" />`,
+      bodyHtml: renderPageLayout(fullIndex.total, "guide", `<main class="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
+      ${renderGuideBreadcrumb(guide)}
+      ${content}
+      ${renderGuideFooter(guide, orderedGuides[index - 1], orderedGuides[index + 1])}
+    </main>`),
     }));
     sitemapUrls.push(canonicalUrl);
-  }
+  });
 
   // News: one Markdown file per article in src/content/news/ (see its README.md).
   const articles = loadArticles();
@@ -720,6 +1079,17 @@ function main() {
     sitemapUrls.push(`${SITE_ORIGIN}/cards/${entry.slug}/`);
   }
 
+  const ruleHits = collectRuleHits(fullIndex.entries);
+  writePage("validator/rules", renderRuleIndexPage(ruleHits, fullIndex.total, cssHref));
+  sitemapUrls.push(`${SITE_ORIGIN}/validator/rules/`);
+  for (const rule of VALIDATOR_RULES) {
+    writePage(
+      `validator/rules/${rule.id}`,
+      renderRulePage(rule, ruleHits.hits.get(rule.id), ruleHits.checked, fullIndex.total, cssHref)
+    );
+    sitemapUrls.push(`${SITE_ORIGIN}/validator/rules/${rule.id}/`);
+  }
+
   writeSeoIndex({ distDir, manifestPath: path.join(generatedDir, "seo-index.json"), urls: sitemapUrls });
 
   // 6. Write robots.txt
@@ -762,8 +1132,22 @@ Check the registry and open submissions for the same discovery URL first. To sub
 - [A2A overview](${SITE_ORIGIN}/): What Agent2Agent and Agent Cards are.
 - [Directory](${SITE_ORIGIN}/directory/): Browse and inspect public cards.
 - [A2A v1.0 Validator](${SITE_ORIGIN}/validator/): Browser schema validator and v0.3 migration diagnostics.
+- [Validation rules](${SITE_ORIGIN}/validator/rules/): What each validator error and warning means and how to fix it. Each issue's rule id maps to /validator/rules/{rule}/.
 - [Ecosystem Stats](${SITE_ORIGIN}/stats/): Observed discovery URL reachability, schema validation, and declared bindings.
-${guides.map(({ slug, title, description }) => `- [${title}](${SITE_ORIGIN}/guides/${slug}/): ${description}`).join("\n")}
+- [Learn A2A](${SITE_ORIGIN}/guides/): Technical guides to the A2A protocol, Agent Cards, transports, security, and SDKs.
+
+## Learn A2A
+
+${guideSections
+  .map(
+    (section) =>
+      `### ${section.title}\n\n` +
+      guides
+        .filter((guide) => guide.section === section.id)
+        .map(({ slug, title, description }) => `- [${title}](${SITE_ORIGIN}/guides/${slug}/): ${description}`)
+        .join("\n")
+  )
+  .join("\n\n")}
 
 ${renderLlmsNewsSection(SITE_ORIGIN, articles)}
 
