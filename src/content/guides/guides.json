@@ -1,0 +1,130 @@
+{
+  "sections": [
+    { "id": "basics", "title": "A2A basics" },
+    { "id": "agent-cards", "title": "Agent Cards" },
+    { "id": "protocol", "title": "Protocol details" },
+    { "id": "sdks", "title": "SDKs" }
+  ],
+  "guides": [
+    {
+      "slug": "what-is-a2a",
+      "section": "basics",
+      "title": "What is the A2A protocol? A technical introduction",
+      "navTitle": "What is A2A?",
+      "description": "How the Agent2Agent (A2A) protocol works: clients and servers, Agent Cards, messages, tasks, parts and artifacts, transports and security.",
+      "keywords": ["A2A protocol", "Agent2Agent", "agent interoperability"],
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14"
+    },
+    {
+      "slug": "a2a-vs-mcp",
+      "section": "basics",
+      "title": "A2A vs MCP: how the two agent protocols differ",
+      "navTitle": "A2A vs MCP",
+      "description": "MCP connects an agent to tools and data; A2A connects agents to other agents. Compare discovery, interaction model and when to use each.",
+      "keywords": ["A2A vs MCP", "Model Context Protocol", "Agent2Agent"],
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14"
+    },
+    {
+      "slug": "a2a-vs-private-agent-relays",
+      "section": "basics",
+      "title": "A2A vs private agent relays: open discovery or a trusted network?",
+      "navTitle": "A2A vs private agent relays",
+      "description": "Compare A2A's public, discoverable agents with private relays such as Agent Tincan that connect your own agents over a private network.",
+      "keywords": ["A2A", "Agent Tincan", "agent relay", "agent-to-agent"],
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14"
+    },
+    {
+      "slug": "a2a-agent-card",
+      "section": "agent-cards",
+      "title": "A2A Agent Card: every field explained",
+      "navTitle": "Agent Card fields explained",
+      "description": "Reference for every field in an A2A v1.0 Agent Card: required fields, supportedInterfaces, capabilities, skills, security and common mistakes.",
+      "keywords": ["A2A Agent Card", "agent-card.json", "supportedInterfaces"],
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14"
+    },
+    {
+      "slug": "a2a-agent-card-examples",
+      "section": "agent-cards",
+      "title": "A2A Agent Card examples: copy-ready v1.0 samples",
+      "navTitle": "Agent Card examples",
+      "description": "Sample A2A v1.0 Agent Cards: a minimal valid card, several transports with streaming, OAuth 2.0 with an extended card, and a signed card.",
+      "keywords": ["A2A Agent Card example", "agent card sample", "agent-card.json example"],
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14"
+    },
+    {
+      "slug": "publish-a2a-agent-card",
+      "section": "agent-cards",
+      "title": "How to publish and submit an A2A Agent Card",
+      "navTitle": "Publish and submit a card",
+      "description": "Host and validate a public Agent Card, then submit it through GitHub or the machine-readable submission contract.",
+      "keywords": ["publish A2A Agent Card", "well-known agent-card.json"],
+      "datePublished": "2026-12-01",
+      "dateModified": "2026-12-08"
+    },
+    {
+      "slug": "sign-a2a-agent-card",
+      "section": "agent-cards",
+      "title": "How to sign an A2A Agent Card with JWS",
+      "navTitle": "Sign an Agent Card",
+      "description": "Sign an A2A Agent Card with a JSON Web Signature: RFC 8785 canonicalization, the protected header, Python SDK signing and client verification.",
+      "keywords": ["A2A Agent Card signature", "JWS", "RFC 8785"],
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14"
+    },
+    {
+      "slug": "a2a-v0-3-to-v1",
+      "section": "agent-cards",
+      "title": "How to migrate an A2A Agent Card from v0.3 to v1.0",
+      "navTitle": "Migrate from v0.3 to v1.0",
+      "description": "Move legacy discovery fields to supportedInterfaces and validate your v1.0 card and declared endpoint.",
+      "keywords": ["A2A v1.0 migration", "supportedInterfaces"],
+      "datePublished": "2026-12-01",
+      "dateModified": "2026-12-01"
+    },
+    {
+      "slug": "a2a-tasks-messages-parts",
+      "section": "protocol",
+      "title": "A2A tasks, messages, parts and artifacts",
+      "navTitle": "Tasks, messages and parts",
+      "description": "How A2A messages become tasks, the eight task states, parts and artifacts, and how polling, streaming and push notifications report progress.",
+      "keywords": ["A2A task states", "A2A message", "A2A artifact"],
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14"
+    },
+    {
+      "slug": "a2a-protocol-bindings",
+      "section": "protocol",
+      "title": "A2A protocol bindings: JSON-RPC, gRPC and HTTP+JSON",
+      "navTitle": "JSON-RPC, gRPC and HTTP+JSON",
+      "description": "Method names for each A2A v1.0 binding, how to declare them in an Agent Card, error codes, and a first SendMessage request with curl.",
+      "keywords": ["A2A JSON-RPC", "A2A gRPC", "A2A HTTP+JSON", "SendMessage"],
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14"
+    },
+    {
+      "slug": "a2a-security",
+      "section": "protocol",
+      "title": "A2A security and authentication: securitySchemes explained",
+      "navTitle": "Security and authentication",
+      "description": "How A2A agents declare authentication with securitySchemes and securityRequirements, send credentials, use extended cards and handle in-task authorization.",
+      "keywords": ["A2A security", "A2A authentication", "securitySchemes", "securityRequirements"],
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14"
+    },
+    {
+      "slug": "a2a-card-resolver",
+      "section": "sdks",
+      "title": "A2ACardResolver: fetch an A2A Agent Card in Python",
+      "navTitle": "A2ACardResolver (Python)",
+      "description": "Use A2ACardResolver from the A2A Python SDK to fetch and parse Agent Cards, handle v0.3 cards, verify signatures and create a client.",
+      "keywords": ["A2ACardResolver", "a2a-sdk", "A2A Python SDK"],
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14"
+    }
+  ]
+}

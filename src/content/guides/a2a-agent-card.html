@@ -1,0 +1,86 @@
+<article class="mx-auto max-w-3xl space-y-8">
+  <header class="space-y-3 border-b border-[#E2E6EC] pb-6">
+    <h1 class="text-3xl font-semibold leading-tight text-[#111418] sm:text-4xl">A2A Agent Card: every field explained</h1>
+    <p class="text-base leading-relaxed text-[#4F5866]">The Agent Card is the JSON document an A2A server publishes so clients can discover it. This reference lists every field in the A2A v1.0 <code>AgentCard</code>, which ones are required, and the mistakes the <a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/">validator</a> sees most often.</p>
+  </header>
+
+<section class="space-y-3" aria-labelledby="where-it-lives">
+<h2 id="where-it-lives" class="text-xl font-semibold text-[#111418]">Where the Agent Card lives</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Serve the card as public JSON at <code>https://{your-domain}/.well-known/agent-card.json</code>. Clients can also find cards through registries such as this <a class="font-medium text-[#176345] underline underline-offset-2" href="/directory/">directory</a>, or be configured with a card URL directly. The specification recommends standard HTTP caching: send <code>Cache-Control</code> with a <code>max-age</code>, and an <code>ETag</code> derived from the card's <code>version</code> or content.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="top-level-fields">
+<h2 id="top-level-fields" class="text-xl font-semibold text-[#111418]">Top-level fields</h2>
+<div class="overflow-x-auto rounded-lg border border-[#E2E6EC]"><table class="w-full border-collapse text-left text-sm">
+<thead><tr><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Field</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Required</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Meaning</th></tr></thead>
+<tbody>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>name</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Yes</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Human-readable agent name.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>description</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Yes</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">What the agent does, written for people and for other agents choosing whom to call.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>supportedInterfaces</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Yes</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Ordered list of endpoints. The first entry is preferred.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>version</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Yes</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Your agent's own release version, such as <code>1.2.0</code>. It is not the protocol version.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>capabilities</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Yes</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Optional protocol features the agent supports. An empty object is valid.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>defaultInputModes</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Yes</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Media types the agent accepts, such as <code>text/plain</code> or <code>application/json</code>.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>defaultOutputModes</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Yes</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Media types the agent can return.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>skills</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Yes</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">What the agent can do, as a list of skills.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>provider</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">No</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">The organization behind the agent: <code>organization</code> and <code>url</code>, both required when <code>provider</code> is present.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>documentationUrl</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">No</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Link to human documentation.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>iconUrl</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">No</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Link to an icon.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>securitySchemes</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">No</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Named authentication schemes. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-security/">A2A security</a>.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>securityRequirements</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">No</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Which schemes (and scopes) a client must use.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>signatures</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">No</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">JSON Web Signatures over the card. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/sign-a2a-agent-card/">signing</a>.</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="space-y-3" aria-labelledby="supported-interfaces">
+<h2 id="supported-interfaces" class="text-xl font-semibold text-[#111418]">supportedInterfaces</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Each entry is an <code>AgentInterface</code>:</p>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li><code>url</code> (required): the endpoint. HTTPS in production; for gRPC, <code>host:port</code>.</li>
+<li><code>protocolBinding</code> (required): an open string. The core values are <code>JSONRPC</code>, <code>GRPC</code> and <code>HTTP+JSON</code>.</li>
+<li><code>protocolVersion</code> (required): the A2A version this endpoint speaks, in major.minor form, such as <code>1.0</code>.</li>
+<li><code>tenant</code> (optional): an opaque routing value. When it is set, clients must send it in the <code>tenant</code> field of every request to that interface.</li>
+</ul>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-json">"supportedInterfaces": [
+  { "url": "https://agent.example.com/a2a/v1", "protocolBinding": "JSONRPC", "protocolVersion": "1.0" },
+  { "url": "https://agent.example.com/a2a/rest", "protocolBinding": "HTTP+JSON", "protocolVersion": "1.0" }
+]</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">Clients pick the first entry they support, so put the binding you most want used first.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="capabilities">
+<h2 id="capabilities" class="text-xl font-semibold text-[#111418]">capabilities</h2>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li><code>streaming</code>: the agent supports <code>SendStreamingMessage</code> and <code>SubscribeToTask</code>.</li>
+<li><code>pushNotifications</code>: the agent can POST task updates to a client webhook.</li>
+<li><code>extendedAgentCard</code>: authenticated clients can call <code>GetExtendedAgentCard</code> for a fuller card.</li>
+<li><code>extensions</code>: protocol extensions the agent supports, each with a <code>uri</code>, a <code>description</code>, and <code>required</code>.</li>
+</ul>
+<p class="text-sm leading-relaxed text-[#4F5866]">The three flags are booleans. Leave out any feature you do not implement.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="skills">
+<h2 id="skills" class="text-xl font-semibold text-[#111418]">skills</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Each <code>AgentSkill</code> needs an <code>id</code> (unique within the card), a <code>name</code>, a <code>description</code> and at least one entry in <code>tags</code>. Optional fields are <code>examples</code> (sample prompts), <code>inputModes</code> and <code>outputModes</code> (to override the card defaults for this skill), and <code>securityRequirements</code> for skill-specific authentication.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-json">{
+  "id": "summarize-release",
+  "name": "Summarize a release",
+  "description": "Summarizes a public software release from its notes.",
+  "tags": ["release-notes", "summarization"],
+  "examples": ["Summarize the latest Node.js release"]
+}</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">Good descriptions and tags matter: other agents read them to decide whether to call you.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="common-mistakes">
+<h2 id="common-mistakes" class="text-xl font-semibold text-[#111418]">Common mistakes</h2>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li>Keeping v0.3 fields such as top-level <code>url</code>, <code>preferredTransport</code> or <code>protocolVersion</code>. In v1.0 these live on each <code>supportedInterfaces</code> entry. See the <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-v0-3-to-v1/">v0.3 to v1.0 migration guide</a>.</li>
+<li>Putting the protocol version in <code>version</code>. That field is your agent's release version.</li>
+<li>Skills without <code>tags</code>, or with duplicate <code>id</code> values.</li>
+<li>Non-MIME values in the mode lists, such as <code>text</code> instead of <code>text/plain</code>.</li>
+<li>Declaring <code>streaming: true</code> without implementing the streaming methods.</li>
+</ul>
+<p class="text-sm leading-relaxed text-[#4F5866]">For complete cards to copy, see <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-agent-card-examples/">A2A Agent Card examples</a>. The normative definition is section 4.4 of the <a class="font-medium text-[#176345] underline underline-offset-2" href="https://a2a-protocol.org/latest/specification/#44-agent-discovery-objects">A2A specification</a>.</p>
+</section>
+</article>

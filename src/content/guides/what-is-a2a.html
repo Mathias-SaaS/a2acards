@@ -1,0 +1,72 @@
+<article class="mx-auto max-w-3xl space-y-8">
+  <header class="space-y-3 border-b border-[#E2E6EC] pb-6">
+    <h1 class="text-3xl font-semibold leading-tight text-[#111418] sm:text-4xl">What is the A2A protocol? A technical introduction</h1>
+    <p class="text-base leading-relaxed text-[#4F5866]">Agent2Agent (A2A) is an open protocol that lets independent AI agents discover each other, exchange messages, and track shared work, even when they run on different frameworks, vendors, or networks. This page explains the moving parts of A2A v1.0 and how they fit together.</p>
+  </header>
+
+<section class="space-y-3" aria-labelledby="the-problem">
+<h2 id="the-problem" class="text-xl font-semibold text-[#111418]">The problem A2A solves</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Agents built with different frameworks cannot easily call each other. Each integration needs custom code for discovery, request formats, long-running work, and authentication. A2A standardizes those pieces so a client agent can work with a remote agent it has never seen, using only a public description of that agent and one of a few standard transports.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">A2A treats a remote agent as opaque. The client does not see the agent's prompts, tools, memory, or model. It sees what the agent declares about itself and the results the agent returns.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="roles">
+<h2 id="roles" class="text-xl font-semibold text-[#111418]">Client, server and Agent Card</h2>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li><strong>A2A client</strong>: an application or agent that sends requests on behalf of a user or another system.</li>
+<li><strong>A2A server (remote agent)</strong>: an agent that exposes an A2A endpoint and processes requests.</li>
+<li><strong>Agent Card</strong>: a JSON document the server publishes, usually at <code>https://{domain}/.well-known/agent-card.json</code>. It declares the agent's name, skills, endpoints, supported transports, media types, and authentication requirements.</li>
+</ul>
+<p class="text-sm leading-relaxed text-[#4F5866]">A client reads the Agent Card first, picks the first interface in <code>supportedInterfaces</code> that it can speak, authenticates using a scheme from <code>securitySchemes</code>, and then sends messages. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-agent-card/">Agent Card fields explained</a> for every field.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="core-objects">
+<h2 id="core-objects" class="text-xl font-semibold text-[#111418]">Core objects: messages, tasks, parts and artifacts</h2>
+<div class="overflow-x-auto rounded-lg border border-[#E2E6EC]"><table class="w-full border-collapse text-left text-sm">
+<thead><tr><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Object</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">What it is</th></tr></thead>
+<tbody>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>Message</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">One turn of communication with a <code>role</code> (<code>ROLE_USER</code> or <code>ROLE_AGENT</code>), a <code>messageId</code>, and one or more parts.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>Part</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">The smallest unit of content: text, raw bytes, a file URL, or structured JSON data, with an optional media type.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>Task</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">A stateful unit of work with an <code>id</code> and a status that moves through a lifecycle such as working, input required, and completed.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>Artifact</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">An output the agent produces for a task, such as a document or structured result, made of parts.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>contextId</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">An optional identifier that groups related tasks and messages into one conversation.</td></tr>
+</tbody>
+</table></div>
+<p class="text-sm leading-relaxed text-[#4F5866]">When a client sends a message, the agent can answer directly with a <code>Message</code> for quick interactions, or return a <code>Task</code> for work that takes time or needs more input. <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-tasks-messages-parts/">Tasks, messages, parts and artifacts</a> covers the lifecycle.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="operations">
+<h2 id="operations" class="text-xl font-semibold text-[#111418]">Operations</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">A2A defines a small set of operations that every binding maps to its own method names:</p>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li><code>SendMessage</code> and <code>SendStreamingMessage</code> start or continue work.</li>
+<li><code>GetTask</code>, <code>ListTasks</code>, <code>CancelTask</code> and <code>SubscribeToTask</code> manage tasks.</li>
+<li>Four push notification configuration operations register webhooks for long-running tasks.</li>
+<li><code>GetExtendedAgentCard</code> returns a more detailed card to authenticated clients.</li>
+</ul>
+</section>
+
+<section class="space-y-3" aria-labelledby="bindings">
+<h2 id="bindings" class="text-xl font-semibold text-[#111418]">Transports: JSON-RPC, gRPC and HTTP+JSON</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">The same operations run over three core protocol bindings: JSON-RPC 2.0 over HTTP, gRPC, and HTTP+JSON (REST-style URLs). An agent declares which bindings it serves, in preference order, in <code>supportedInterfaces</code>. Streaming uses Server-Sent Events on the HTTP bindings and server streaming on gRPC. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-protocol-bindings/">A2A protocol bindings</a>.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="security">
+<h2 id="security" class="text-xl font-semibold text-[#111418]">Security model</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Production endpoints must use TLS. The Agent Card declares authentication schemes (API key, HTTP auth such as Bearer, OAuth 2.0, OpenID Connect, or mutual TLS) and which of them are required. Credentials are obtained out of band and sent in headers or metadata on every request, never in the message payload. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-security/">A2A security and authentication</a>, and <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/sign-a2a-agent-card/">signing an Agent Card</a> for proving a card's origin.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="a2a-and-mcp">
+<h2 id="a2a-and-mcp" class="text-xl font-semibold text-[#111418]">Where A2A fits next to MCP</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">The Model Context Protocol (MCP) connects one agent to its tools and data. A2A connects agents to other agents as peers. Many systems use both: A2A between agents, MCP inside each agent. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-vs-mcp/">A2A vs MCP</a>.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="next-steps">
+<h2 id="next-steps" class="text-xl font-semibold text-[#111418]">Next steps</h2>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li>Browse real cards in the <a class="font-medium text-[#176345] underline underline-offset-2" href="/directory/">A2A Agent Card directory</a>.</li>
+<li>Check your own card in the <a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/">Agent Card validator</a>.</li>
+<li>Read the normative <a class="font-medium text-[#176345] underline underline-offset-2" href="https://a2a-protocol.org/latest/specification/">A2A v1.0 specification</a>.</li>
+</ul>
+</section>
+</article>

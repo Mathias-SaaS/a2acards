@@ -11,18 +11,10 @@ const distDir = path.join(rootDir, "dist");
 const generatedDir = path.join(rootDir, "src", "generated");
 
 const PAGE_SIZE = 24;
-const guides = [
-  {
-    slug: "publish-a2a-agent-card",
-    title: "How to publish and submit an A2A Agent Card",
-    description: "Host and validate a public Agent Card, then submit it through GitHub or the machine-readable submission contract.",
-  },
-  {
-    slug: "a2a-v0-3-to-v1",
-    title: "How to migrate an A2A Agent Card from v0.3 to v1.0",
-    description: "Move legacy discovery fields to supportedInterfaces and validate your v1.0 card and declared endpoint.",
-  },
-];
+const guidesDir = path.join(rootDir, "src", "content", "guides");
+const guideCatalog = JSON.parse(fs.readFileSync(path.join(guidesDir, "guides.json"), "utf8"));
+const guides = guideCatalog.guides;
+const guideSections = guideCatalog.sections;
 
 function findCssHref(indexHtml) {
   const match = indexHtml.match(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/);
@@ -41,6 +33,7 @@ function renderSharedHeader(totalCards, activePath) {
   const isHome = activePath === "home";
   const nav = [
     { href: "/directory/", label: isHome ? "Directory" : `Directory (${totalCards})`, key: "directory" },
+    { href: "/guides/", label: "Learn A2A", key: "guide" },
     { href: "/validator/", label: "Validator", key: "validator" },
     { href: "/stats/", label: "Stats", key: "stats" },
     { href: "/submit/", label: "Submit", key: "submit" },
@@ -85,6 +78,7 @@ function renderSharedFooter(activePath) {
         <a href="/sitemap.xml" class="font-mono hover:text-[#0A7C59] hover:underline">/sitemap.xml</a>
       </div>
       <div class="flex items-center gap-4">
+        <a href="/guides/" class="hover:text-[#111418] hover:underline">Learn A2A</a>
         <a href="/stats/" class="hover:text-[#111418] hover:underline">Ecosystem Stats</a>
         <a href="/validator/" class="hover:text-[#111418] hover:underline">Validator</a>
         <a href="https://a2a-protocol.org/latest/specification/" target="_blank" rel="noreferrer" class="hover:text-[#111418] hover:underline">A2A v1.0 Spec</a>
@@ -129,6 +123,155 @@ function renderStaticShell({ title, description, canonicalUrl, cssHref, jsonLd, 
     ${bodyHtml}
   </body>
 </html>\n`;
+}
+
+const linkClass = "font-medium text-[#176345] underline underline-offset-2";
+
+function formatGuideDate(isoDate) {
+  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
+}
+
+function guideSectionTitle(sectionId) {
+  return guideSections.find((section) => section.id === sectionId)?.title ?? "Guides";
+}
+
+function guideJsonLd(guide, canonicalUrl) {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "@id": `${canonicalUrl}#article`,
+        headline: guide.title,
+        description: guide.description,
+        url: canonicalUrl,
+        mainEntityOfPage: canonicalUrl,
+        datePublished: guide.datePublished,
+        dateModified: guide.dateModified,
+        inLanguage: "en",
+        keywords: (guide.keywords || []).join(", "),
+        articleSection: guideSectionTitle(guide.section),
+        isPartOf: { "@type": "CollectionPage", "@id": `${SITE_ORIGIN}/guides/`, name: "Learn A2A" },
+        about: { "@type": "Thing", name: "Agent2Agent (A2A) protocol", sameAs: "https://a2a-protocol.org/" },
+        author: { "@type": "Organization", name: "a2acards.com", url: `${SITE_ORIGIN}/` },
+        publisher: { "@type": "Organization", name: "a2acards.com", url: `${SITE_ORIGIN}/`, logo: { "@type": "ImageObject", url: `${SITE_ORIGIN}/favicon.svg` } },
+        image: `${SITE_ORIGIN}/og-card.svg`,
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_ORIGIN}/` },
+          { "@type": "ListItem", position: 2, name: "Learn A2A", item: `${SITE_ORIGIN}/guides/` },
+          { "@type": "ListItem", position: 3, name: guide.navTitle || guide.title, item: canonicalUrl },
+        ],
+      },
+    ],
+  };
+}
+
+function renderGuideBreadcrumb(guide) {
+  return `<nav aria-label="Breadcrumb" class="mx-auto mb-6 max-w-3xl text-[13px] text-[#6B7482]">
+        <ol class="flex flex-wrap items-center gap-1.5">
+          <li><a href="/" class="hover:text-[#111418] hover:underline">Home</a></li>
+          <li aria-hidden="true">/</li>
+          <li><a href="/guides/" class="hover:text-[#111418] hover:underline">Learn A2A</a></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" class="text-[#111418]">${esc(guide.navTitle || guide.title)}</li>
+        </ol>
+      </nav>`;
+}
+
+function renderGuideFooter(guide, previous, next) {
+  const updated = `<p class="text-[13px] text-[#6B7482]">Last updated <time datetime="${esc(guide.dateModified)}">${esc(formatGuideDate(guide.dateModified))}</time>. Checked against the <a class="${linkClass}" href="https://a2a-protocol.org/latest/specification/">A2A v1.0 specification</a>.</p>`;
+  const pager = [
+    previous
+      ? `<a href="/guides/${esc(previous.slug)}/" class="block rounded-lg border border-[#E2E6EC] bg-white p-4 hover:border-[#98A2B3]"><span class="block text-[12px] text-[#6B7482]">Previous</span><span class="mt-1 block text-sm font-medium text-[#111418]">${esc(previous.navTitle || previous.title)}</span></a>`
+      : "<span></span>",
+    next
+      ? `<a href="/guides/${esc(next.slug)}/" class="block rounded-lg border border-[#E2E6EC] bg-white p-4 text-right hover:border-[#98A2B3]"><span class="block text-[12px] text-[#6B7482]">Next</span><span class="mt-1 block text-sm font-medium text-[#111418]">${esc(next.navTitle || next.title)}</span></a>`
+      : "<span></span>",
+  ].join("\n          ");
+  return `<footer class="mx-auto mt-10 max-w-3xl space-y-4 border-t border-[#E2E6EC] pt-6">
+        ${updated}
+        <nav aria-label="More guides" class="grid gap-3 sm:grid-cols-2">
+          ${pager}
+        </nav>
+        <p class="text-[13px] text-[#6B7482]"><a class="${linkClass}" href="/guides/">All A2A guides</a> · <a class="${linkClass}" href="/validator/">Validate an Agent Card</a> · <a class="${linkClass}" href="/directory/">Browse public agents</a></p>
+      </footer>`;
+}
+
+function renderGuidesHub(totalCards, cssHref) {
+  const canonicalUrl = `${SITE_ORIGIN}/guides/`;
+  const title = "Learn A2A: technical guides to the Agent2Agent protocol";
+  const description = "Technical guides to the A2A protocol: how it works, Agent Card fields and examples, tasks and messages, JSON-RPC, gRPC and HTTP+JSON, security, signing, and SDKs.";
+  const sectionsHtml = guideSections
+    .map((section) => {
+      const items = guides.filter((guide) => guide.section === section.id);
+      if (!items.length) return "";
+      return `<section class="space-y-3" aria-labelledby="section-${esc(section.id)}">
+          <h2 id="section-${esc(section.id)}" class="text-xl font-semibold text-[#111418]">${esc(section.title)}</h2>
+          <ul class="grid gap-3 sm:grid-cols-2">
+            ${items
+              .map(
+                (guide) => `<li><a href="/guides/${esc(guide.slug)}/" class="block h-full rounded-lg border border-[#E2E6EC] bg-white p-4 hover:border-[#98A2B3]">
+              <span class="block text-[15px] font-semibold text-[#111418]">${esc(guide.title)}</span>
+              <span class="mt-1.5 block text-[13px] leading-relaxed text-[#4F5866]">${esc(guide.description)}</span>
+            </a></li>`
+              )
+              .join("\n            ")}
+          </ul>
+        </section>`;
+    })
+    .join("\n        ");
+  const orderedGuides = guideSections.flatMap((section) => guides.filter((guide) => guide.section === section.id));
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "@id": canonicalUrl,
+        name: "Learn A2A",
+        headline: title,
+        description,
+        url: canonicalUrl,
+        inLanguage: "en",
+        about: { "@type": "Thing", name: "Agent2Agent (A2A) protocol", sameAs: "https://a2a-protocol.org/" },
+        mainEntity: {
+          "@type": "ItemList",
+          itemListElement: orderedGuides.map((guide, index) => ({
+            "@type": "ListItem",
+            position: index + 1,
+            url: `${SITE_ORIGIN}/guides/${guide.slug}/`,
+            name: guide.title,
+          })),
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_ORIGIN}/` },
+          { "@type": "ListItem", position: 2, name: "Learn A2A", item: canonicalUrl },
+        ],
+      },
+    ],
+  };
+  return renderStaticShell({
+    title: `${title} | a2acards.com`,
+    description,
+    canonicalUrl,
+    cssHref,
+    jsonLd,
+    bodyHtml: renderPageLayout(totalCards, "guide", `<main class="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
+      <div class="mx-auto max-w-3xl space-y-8">
+        <header class="space-y-3 border-b border-[#E2E6EC] pb-6">
+          <h1 class="text-3xl font-semibold leading-tight text-[#111418] sm:text-4xl">Learn A2A</h1>
+          <p class="text-base leading-relaxed text-[#4F5866]">Technical guides to the Agent2Agent (A2A) protocol, written against the v1.0 specification. Start with <a class="${linkClass}" href="/guides/what-is-a2a/">what A2A is</a>, then go deeper into Agent Cards, the protocol bindings, security, and the SDKs.</p>
+        </header>
+        ${sectionsHtml}
+        <p class="text-[13px] text-[#6B7482]">Have a card to check? Use the <a class="${linkClass}" href="/validator/">A2A v1.0 validator</a> or browse <a class="${linkClass}" href="/directory/">public Agent Cards</a> for real examples.</p>
+      </div>
+    </main>`),
+  });
 }
 
 function renderListingTrust(trust) {
@@ -614,18 +757,29 @@ function main() {
 
   writePage("stats", renderStatsPage(fullIndex, cssHref));
 
-  for (const { slug, title, description } of guides) {
-    const canonicalUrl = `${SITE_ORIGIN}/guides/${slug}/`;
-    const content = fs.readFileSync(path.join(rootDir, "src", "content", "guides", `${slug}.html`), "utf8");
-    writePage(`guides/${slug}`, renderStaticShell({
-      title: `${title} | a2acards.com`,
-      description,
+  writePage("guides", renderGuidesHub(fullIndex.total, cssHref));
+  sitemapUrls.push(`${SITE_ORIGIN}/guides/`);
+
+  const orderedGuides = guideSections.flatMap((section) => guides.filter((guide) => guide.section === section.id));
+  orderedGuides.forEach((guide, index) => {
+    const canonicalUrl = `${SITE_ORIGIN}/guides/${guide.slug}/`;
+    const content = fs.readFileSync(path.join(guidesDir, `${guide.slug}.html`), "utf8");
+    writePage(`guides/${guide.slug}`, renderStaticShell({
+      title: `${guide.title} | a2acards.com`,
+      description: guide.description,
       canonicalUrl,
       cssHref,
-      bodyHtml: renderPageLayout(fullIndex.total, "guide", `<main class="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">${content}</main>`),
+      jsonLd: guideJsonLd(guide, canonicalUrl),
+      headHtml: `<meta property="article:published_time" content="${esc(guide.datePublished)}" />
+    <meta property="article:modified_time" content="${esc(guide.dateModified)}" />`,
+      bodyHtml: renderPageLayout(fullIndex.total, "guide", `<main class="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
+      ${renderGuideBreadcrumb(guide)}
+      ${content}
+      ${renderGuideFooter(guide, orderedGuides[index - 1], orderedGuides[index + 1])}
+    </main>`),
     }));
     sitemapUrls.push(canonicalUrl);
-  }
+  });
 
   fs.writeFileSync(path.join(distDir, "404.html"), renderStaticShell({
     title: "Page not found | a2acards.com",
@@ -705,7 +859,20 @@ Check the registry and open submissions for the same discovery URL first. To sub
 - [Directory](${SITE_ORIGIN}/directory/): Browse and inspect public cards.
 - [A2A v1.0 Validator](${SITE_ORIGIN}/validator/): Browser schema validator and v0.3 migration diagnostics.
 - [Ecosystem Stats](${SITE_ORIGIN}/stats/): Observed discovery URL reachability, schema validation, and declared bindings.
-${guides.map(({ slug, title, description }) => `- [${title}](${SITE_ORIGIN}/guides/${slug}/): ${description}`).join("\n")}
+- [Learn A2A](${SITE_ORIGIN}/guides/): Technical guides to the A2A protocol, Agent Cards, transports, security, and SDKs.
+
+## Learn A2A
+
+${guideSections
+  .map(
+    (section) =>
+      `### ${section.title}\n\n` +
+      guides
+        .filter((guide) => guide.section === section.id)
+        .map(({ slug, title, description }) => `- [${title}](${SITE_ORIGIN}/guides/${slug}/): ${description}`)
+        .join("\n")
+  )
+  .join("\n\n")}
 
 ## Categories
 

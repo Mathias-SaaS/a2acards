@@ -1,0 +1,74 @@
+<article class="mx-auto max-w-3xl space-y-8">
+  <header class="space-y-3 border-b border-[#E2E6EC] pb-6">
+    <h1 class="text-3xl font-semibold leading-tight text-[#111418] sm:text-4xl">A2A tasks, messages, parts and artifacts</h1>
+    <p class="text-base leading-relaxed text-[#4F5866]">Every A2A interaction is built from four objects. This guide explains how a message becomes a task, which states a task moves through, and how streaming and push notifications report progress.</p>
+  </header>
+
+<section class="space-y-3" aria-labelledby="message">
+<h2 id="message" class="text-xl font-semibold text-[#111418]">Message</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">A <code>Message</code> is one turn in a conversation. It has a unique <code>messageId</code>, a <code>role</code> of <code>ROLE_USER</code> (from the client) or <code>ROLE_AGENT</code> (from the agent), and one or more <code>parts</code>. It can also carry a <code>contextId</code> to join an existing conversation, a <code>taskId</code> to continue a task, and <code>referenceTaskIds</code> to point at related tasks.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-json">{
+  "messageId": "9c1a0d3e-5b7f-4d2a-9e61-2f0c8b4a7d15",
+  "role": "ROLE_USER",
+  "parts": [{ "text": "Summarize the latest Node.js release" }]
+}</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">In JSON, A2A v1.0 uses camelCase field names and writes enum values by their full names, such as <code>ROLE_USER</code> and <code>TASK_STATE_COMPLETED</code>.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="part">
+<h2 id="part" class="text-xl font-semibold text-[#111418]">Part</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">A <code>Part</code> holds exactly one kind of content:</p>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li><code>text</code>: a string.</li>
+<li><code>raw</code>: bytes (base64 in JSON).</li>
+<li><code>url</code>: a link to a file.</li>
+<li><code>data</code>: any JSON value, for structured input or output.</li>
+</ul>
+<p class="text-sm leading-relaxed text-[#4F5866]">Any part can add <code>mediaType</code>, <code>filename</code> and <code>metadata</code>. Agents advertise the media types they accept and return in the Agent Card's <code>defaultInputModes</code> and <code>defaultOutputModes</code>.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="task">
+<h2 id="task" class="text-xl font-semibold text-[#111418]">Task</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">When work takes time or needs more input, the agent answers <code>SendMessage</code> with a <code>Task</code> instead of a <code>Message</code>. A task has an <code>id</code>, an optional <code>contextId</code>, a <code>status</code>, and may hold <code>artifacts</code> and <code>history</code>.</p>
+<div class="overflow-x-auto rounded-lg border border-[#E2E6EC]"><table class="w-full border-collapse text-left text-sm">
+<thead><tr><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">State</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Meaning</th></tr></thead>
+<tbody>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>TASK_STATE_SUBMITTED</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Accepted, not started.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>TASK_STATE_WORKING</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">In progress.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>TASK_STATE_INPUT_REQUIRED</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Paused until the client sends another message on the task.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>TASK_STATE_AUTH_REQUIRED</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Paused until authorization is provided, for example an OAuth token the agent needs.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>TASK_STATE_COMPLETED</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Finished successfully. Terminal.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>TASK_STATE_FAILED</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Finished with an error. Terminal.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>TASK_STATE_CANCELED</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Canceled with <code>CancelTask</code>. Terminal.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>TASK_STATE_REJECTED</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">The agent declined the work. Terminal.</td></tr>
+</tbody>
+</table></div>
+<p class="text-sm leading-relaxed text-[#4F5866]">A task in a terminal state accepts no more messages. To follow up, start a new task in the same <code>contextId</code>.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="artifact">
+<h2 id="artifact" class="text-xl font-semibold text-[#111418]">Artifact</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">An <code>Artifact</code> is an output of a task, such as a report, an image or a JSON result. It has an <code>artifactId</code>, optional <code>name</code> and <code>description</code>, and one or more parts. Use artifacts for deliverables and status messages for progress notes.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="getting-updates">
+<h2 id="getting-updates" class="text-xl font-semibold text-[#111418]">Three ways to get task updates</h2>
+<ol class="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li><strong>Polling</strong>: call <code>GetTask</code> with the task <code>id</code>.</li>
+<li><strong>Streaming</strong>: call <code>SendStreamingMessage</code>, or <code>SubscribeToTask</code> for an existing task. The stream starts with the task, then sends status and artifact update events, and closes when the task reaches a terminal state. Requires <code>capabilities.streaming</code>.</li>
+<li><strong>Push notifications</strong>: register a webhook with a push notification config. The agent POSTs updates to your URL, which suits long-running work and disconnected clients. Requires <code>capabilities.pushNotifications</code>.</li>
+</ol>
+<p class="text-sm leading-relaxed text-[#4F5866]">By default <code>SendMessage</code> waits until the task finishes or is interrupted (input or auth required). Set <code>configuration.returnImmediately</code> to <code>true</code> to get the task back right away and follow it with one of the methods above.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="example-flow">
+<h2 id="example-flow" class="text-xl font-semibold text-[#111418]">Example flow</h2>
+<ol class="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li>The client sends a message asking for a travel booking.</li>
+<li>The agent returns a task in <code>TASK_STATE_WORKING</code>, then moves it to <code>TASK_STATE_INPUT_REQUIRED</code> with a status message asking for dates.</li>
+<li>The client sends a new message with the same <code>taskId</code> and the dates.</li>
+<li>The agent finishes, attaches the itinerary as an artifact, and sets <code>TASK_STATE_COMPLETED</code>.</li>
+</ol>
+<p class="text-sm leading-relaxed text-[#4F5866]">See the operations in section 3 and the data model in section 4 of the <a class="font-medium text-[#176345] underline underline-offset-2" href="https://a2a-protocol.org/latest/specification/#41-core-objects">A2A specification</a>. Next: <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-protocol-bindings/">how these operations map to JSON-RPC, gRPC and HTTP+JSON</a>.</p>
+</section>
+</article>

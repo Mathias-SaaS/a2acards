@@ -1,0 +1,122 @@
+<article class="mx-auto max-w-3xl space-y-8">
+  <header class="space-y-3 border-b border-[#E2E6EC] pb-6">
+    <h1 class="text-3xl font-semibold leading-tight text-[#111418] sm:text-4xl">A2A Agent Card examples</h1>
+    <p class="text-base leading-relaxed text-[#4F5866]">Copy-ready A2A v1.0 Agent Card samples, from the smallest valid card to one with several transports, OAuth 2.0 and an extended card. Replace the example hostnames, then check your card in the <a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/">validator</a>.</p>
+  </header>
+
+<section class="space-y-3" aria-labelledby="minimal">
+<h2 id="minimal" class="text-xl font-semibold text-[#111418]">Minimal valid card</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">This card has every required field and nothing else. <code>capabilities</code> can be an empty object when the agent supports none of the optional features.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-json">{
+  "name": "Release Notes Agent",
+  "description": "Summarizes public software releases.",
+  "version": "1.0.0",
+  "supportedInterfaces": [
+    {
+      "url": "https://releases.example/a2a/v1",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {},
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["text/plain"],
+  "skills": [
+    {
+      "id": "summarize-release",
+      "name": "Summarize a release",
+      "description": "Summarizes a public release from its notes.",
+      "tags": ["release-notes"]
+    }
+  ]
+}</code></pre>
+</section>
+
+<section class="space-y-3" aria-labelledby="multi-binding">
+<h2 id="multi-binding" class="text-xl font-semibold text-[#111418]">Several transports with streaming</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">List every binding you serve in preference order. Clients use the first one they support. Declare <code>streaming</code> only if you implement <code>SendStreamingMessage</code> and <code>SubscribeToTask</code>.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-json">{
+  "name": "Translation Agent",
+  "description": "Translates documents and keeps their formatting.",
+  "version": "2.3.1",
+  "provider": {
+    "organization": "Example Language Co.",
+    "url": "https://language.example"
+  },
+  "documentationUrl": "https://language.example/docs/a2a",
+  "supportedInterfaces": [
+    { "url": "https://translate.language.example/a2a/v1", "protocolBinding": "JSONRPC", "protocolVersion": "1.0" },
+    { "url": "https://translate.language.example/a2a/rest", "protocolBinding": "HTTP+JSON", "protocolVersion": "1.0" },
+    { "url": "translate.language.example:443", "protocolBinding": "GRPC", "protocolVersion": "1.0" }
+  ],
+  "capabilities": { "streaming": true },
+  "defaultInputModes": ["text/plain", "application/pdf"],
+  "defaultOutputModes": ["text/plain", "application/pdf"],
+  "skills": [
+    {
+      "id": "translate-document",
+      "name": "Translate a document",
+      "description": "Translates a document into a target language.",
+      "tags": ["translation", "documents"],
+      "examples": ["Translate this PDF into Spanish"]
+    }
+  ]
+}</code></pre>
+</section>
+
+<section class="space-y-3" aria-labelledby="authenticated">
+<h2 id="authenticated" class="text-xl font-semibold text-[#111418]">OAuth 2.0 and an extended card</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Name each scheme in <code>securitySchemes</code>, then say which ones a client must use in <code>securityRequirements</code>. Each scheme is an object with exactly one scheme type, here <code>oauth2SecurityScheme</code> with a client credentials flow. Setting <code>extendedAgentCard</code> tells authenticated clients they can call <code>GetExtendedAgentCard</code>.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-json">{
+  "name": "Invoice Agent",
+  "description": "Reads and reconciles supplier invoices for an organization.",
+  "version": "1.4.0",
+  "supportedInterfaces": [
+    { "url": "https://invoices.example/a2a/v1", "protocolBinding": "JSONRPC", "protocolVersion": "1.0" }
+  ],
+  "capabilities": { "pushNotifications": true, "extendedAgentCard": true },
+  "securitySchemes": {
+    "corp-oauth": {
+      "oauth2SecurityScheme": {
+        "flows": {
+          "clientCredentials": {
+            "tokenUrl": "https://auth.invoices.example/oauth/token",
+            "scopes": { "invoices.read": "Read invoices" }
+          }
+        }
+      }
+    }
+  },
+  "securityRequirements": [
+    { "schemes": { "corp-oauth": { "list": ["invoices.read"] } } }
+  ],
+  "defaultInputModes": ["application/json", "application/pdf"],
+  "defaultOutputModes": ["application/json"],
+  "skills": [
+    {
+      "id": "reconcile-invoice",
+      "name": "Reconcile an invoice",
+      "description": "Matches an invoice to purchase orders and flags differences.",
+      "tags": ["finance", "invoices"]
+    }
+  ]
+}</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">More scheme types (API key, Bearer, OpenID Connect, mutual TLS) are in <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-security/">A2A security and authentication</a>.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="signed">
+<h2 id="signed" class="text-xl font-semibold text-[#111418]">A signed card</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">A signed card adds a <code>signatures</code> array. Each entry holds a base64url-encoded JWS protected header and signature. The values below are placeholders: generate real ones with your key as described in <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/sign-a2a-agent-card/">How to sign an A2A Agent Card</a>.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-json">"signatures": [
+  {
+    "protected": "&lt;base64url of {\"alg\":\"ES256\",\"typ\":\"JOSE\",\"kid\":\"key-1\",\"jku\":\"https://releases.example/.well-known/jwks.json\"}&gt;",
+    "signature": "&lt;base64url signature&gt;"
+  }
+]</code></pre>
+</section>
+
+<section class="space-y-3" aria-labelledby="real-cards">
+<h2 id="real-cards" class="text-xl font-semibold text-[#111418]">Real cards in the directory</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">The <a class="font-medium text-[#176345] underline underline-offset-2" href="/directory/">directory</a> lists public cards crawled daily, each with its raw JSON and v1.0 schema result. The <a class="font-medium text-[#176345] underline underline-offset-2" href="/stats/">ecosystem stats</a> show how many pass. Field-by-field explanations are in <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-agent-card/">Agent Card fields explained</a>.</p>
+</section>
+</article>

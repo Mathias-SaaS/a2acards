@@ -50,7 +50,7 @@ test("production assets migrate the app studio and keep the registry discoverabl
   assert.match(xml, /<loc>https:\/\/a2acards\.com\/directory\/<\/loc>/);
   assert.doesNotMatch(xml, /<loc>https:\/\/a2acards\.com\/apps\/?<\/loc>/);
 
-  for (const route of ["/directory/", "/registry/index.json", "/.well-known/agent-card.json"]) {
+  for (const route of ["/directory/", "/guides/", "/guides/what-is-a2a/", "/registry/index.json", "/.well-known/agent-card.json"]) {
     assert.equal((await request(route)).status, 200, route);
   }
   assert.equal((await request("/apps/missing/")).status, 404);
