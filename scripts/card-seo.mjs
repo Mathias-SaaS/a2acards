@@ -181,12 +181,15 @@ export function cardSummarySentences(facts) {
   } else if (skillCount) {
     skillPart = `declares ${skillCount} ${skillWord}`;
   }
-  const publisher = facts.org && facts.org.toLowerCase() !== facts.name.toLowerCase() ? ` published by ${facts.org}` : "";
-  sentences.push(`${facts.name} is an A2A agent${publisher} that ${skillPart}.`);
+  sentences.push(`${facts.name} is an A2A agent that ${skillPart}.`);
+  // provider.organization is a claim in the card, not a verified owner, so attribute it as declared.
+  if (facts.org && facts.org.toLowerCase() !== facts.name.toLowerCase()) {
+    sentences.push(`The card names ${facts.org} as its declared publisher.`);
+  }
 
   if (facts.interfaceGroups.length) {
     sentences.push(
-      `The card advertises ${joinList(facts.interfaceGroups.map(describeInterfaceGroup))}; a2acards.com has not tested a connection to these interfaces.`
+      `The card advertises ${joinList(facts.interfaceGroups.map(describeInterfaceGroup))}.`
     );
   }
 
@@ -222,6 +225,9 @@ export function cardSummarySentences(facts) {
       sentences.push(`The card ${shape}does not pass the A2A v1.0 schema check (${errors.length} ${errors.length === 1 ? "error" : "errors"}).`);
     }
   }
+  sentences.push(
+    "This summary comes from the publisher's declarations in the card; the checks shown on this page cover the discovery URL and the A2A v1.0 schema."
+  );
   return sentences;
 }
 

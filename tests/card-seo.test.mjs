@@ -38,12 +38,14 @@ test("security scheme labels cover v1.0 and v0.3 shapes", () => {
 
 test("card summary states only facts from the card", () => {
   const text = cardSummarySentences(cardFacts(entry, validation)).join(" ");
-  assert.match(text, /^Release Notes Agent is an A2A agent published by Example Inc\. that declares 4 skills, including Summarize, Compare, and Diff\./);
-  assert.match(text, /The card advertises JSONRPC \(A2A 1\.0\) and HTTP\+JSON \(A2A 1\.0\); a2acards\.com has not tested a connection to these interfaces\./);
+  assert.match(text, /^Release Notes Agent is an A2A agent that declares 4 skills, including Summarize, Compare, and Diff\. The card names Example Inc\. as its declared publisher\./);
+  assert.doesNotMatch(text, /published by/);
+  assert.match(text, /The card advertises JSONRPC \(A2A 1\.0\) and HTTP\+JSON \(A2A 1\.0\)\./);
+  assert.match(text, /This summary comes from the publisher's declarations in the card; the checks shown on this page cover the discovery URL and the A2A v1\.0 schema\.$/);
   assert.doesNotMatch(text, /can connect/);
   assert.match(text, /supports streaming\./);
   assert.match(text, /Declared authentication: HTTP Bearer token and OAuth 2\.0\./);
-  assert.match(text, /passes the A2A v1\.0 schema check\.$/);
+  assert.match(text, /passes the A2A v1\.0 schema check\./);
 });
 
 test("card meta and JSON-LD", () => {
@@ -92,7 +94,7 @@ test("mixed-version interfaces keep each binding with its own versions and flag 
   const text = cardSummarySentences(facts).join(" ");
   assert.match(
     text,
-    /advertises JSONRPC \(A2A 0\.3 and 1\.0\), HTTP\+JSON \(A2A 1\.0\), and an interface with no declared binding \(no declared protocol version\); a2acards\.com has not tested a connection/
+    /advertises JSONRPC \(A2A 0\.3 and 1\.0\), HTTP\+JSON \(A2A 1\.0\), and an interface with no declared binding \(no declared protocol version\)\./
   );
   assert.doesNotMatch(text, /HTTP\+JSON \(A2A 0\.3/);
   assert.doesNotMatch(text, /can connect/);
