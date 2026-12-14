@@ -260,6 +260,13 @@
 
 .home-table-wrap {
   overflow-x: auto;
+  border-radius: 10px;
+}
+
+/* The wrapper takes keyboard focus so arrow keys can scroll the wide table. */
+.home-table-wrap:focus-visible {
+  outline: 2px solid var(--site-accent);
+  outline-offset: 3px;
 }
 
 .home-table {

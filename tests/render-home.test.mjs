@@ -76,3 +76,12 @@ test("the crawl panel counts measured discovery checks, not unchecked entries", 
   const panel = html.match(/<dl class="home-stats">[\s\S]*?<\/dl>/)?.[0] ?? "";
   assert.match(panel, /reachable at discovery<\/dt><dd><!-- seo:volatile -->1<!-- \/seo:volatile -->/);
 });
+
+test("the wide agents table can be scrolled from the keyboard", () => {
+  const wrapper = template.match(/<div class="home-table-wrap"[^>]*>/)?.[0] ?? "";
+  assert.match(wrapper, /tabindex="0"/);
+  assert.match(wrapper, /role="region"/);
+  assert.match(wrapper, /aria-label="[^"]+"/);
+  const css = fs.readFileSync(new URL("../src/home.css", import.meta.url), "utf8");
+  assert.match(css, /\.home-table-wrap:focus-visible\s*\{[^}]*outline:/);
+});
