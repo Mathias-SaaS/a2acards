@@ -6,6 +6,7 @@ import type { RegistryCategory, RegistrySummaryIndex, RegistrySummaryItem } from
 import { AgentCardTile } from "./components/AgentCardTile";
 import { CardInspector } from "./components/CardInspector";
 import { Header } from "./components/Header";
+import { SiteFooter } from "./components/SiteFooter";
 import type { AppTab } from "./components/Header";
 import { SubmitView } from "./components/SubmitView";
 import { ValidatorView } from "./components/ValidatorView";
@@ -224,7 +225,7 @@ export function App() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F8FA] text-[#111418]">
+    <div className="flex min-h-screen flex-col">
       <Header
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -233,7 +234,7 @@ export function App() {
 
       <main
         className={activeTab === "home"
-          ? "w-full flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-8"
+          ? "w-full flex-1"
           : "mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6"}
       >
         {activeTab === "home" && (
@@ -521,69 +522,7 @@ export function App() {
         )}
       </main>
 
-      <footer className="border-t border-[#E2E6EC] bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-3 px-4 py-4 text-[12px] text-[#6B7482] sm:flex-row sm:items-center sm:px-6">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="font-medium text-[#111418]">a2acards.com</span>
-            <a href="https://apps.a2acards.com/" className="hover:text-[#0A7C59] hover:underline">
-              A2A App Studio
-            </a>
-            <a
-              href="/.well-known/agent-card.json"
-              target="_blank"
-              rel="noreferrer"
-              className="font-mono hover:text-[#0A7C59] hover:underline"
-            >
-              /.well-known/agent-card.json
-            </a>
-            <a
-              href="/registry/index.json"
-              target="_blank"
-              rel="noreferrer"
-              className="font-mono hover:text-[#0A7C59] hover:underline"
-            >
-              /registry/index.json
-            </a>
-            <a
-              href="/llms.txt"
-              target="_blank"
-              rel="noreferrer"
-              className="font-mono hover:text-[#0A7C59] hover:underline"
-            >
-              Agent guide
-            </a>
-            <a
-              href="/sitemap.xml"
-              target="_blank"
-              rel="noreferrer"
-              className="font-mono hover:text-[#0A7C59] hover:underline"
-            >
-              /sitemap.xml
-            </a>
-          </div>
-          <div className="flex items-center gap-4">
-            <a href="/stats/" className="hover:text-[#111418] hover:underline">
-              Ecosystem Stats
-            </a>
-            <a
-              href="https://a2a-protocol.org/latest/specification/"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-[#111418] hover:underline"
-            >
-              A2A v1.0 Spec
-            </a>
-            <a
-              href="https://github.com/stliu/a2acards"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-[#111418] hover:underline"
-            >
-              GitHub
-            </a>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
 
       {selectedItem && (
         <CardInspector

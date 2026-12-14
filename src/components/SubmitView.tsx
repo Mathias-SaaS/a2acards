@@ -161,6 +161,13 @@ export function SubmitView() {
             Agent submission contract (JSON)
           </a>
         </div>
+        <p className="mt-4 max-w-2xl text-[13px] leading-relaxed text-[#4F5866]">
+          Once your card is listed, you can add its listing badge to your README. It shows whether the discovery URL responded at the latest crawl and, for an A2A card, its schema state. Replace{" "}
+          <code>your-slug</code> with the slug from your listing URL.
+        </p>
+        <pre className="mt-2 overflow-x-auto rounded-md border border-[#BDE0CF] bg-white p-2.5 font-mono text-[11px] text-[#111418]">
+          {"[![A2A Agent Card](https://a2acards.com/badges/your-slug.svg)](https://a2acards.com/cards/your-slug/)"}
+        </pre>
       </section>
 
       <div className="border-t border-[#E2E6EC] pt-5">

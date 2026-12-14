@@ -171,6 +171,12 @@ function renderFastestTable(entries, discovery) {
     </div>`;
 }
 
+export function citationText(stats) {
+  const date = typeof stats.lastCrawledAt === "string" ? stats.lastCrawledAt.slice(0, 10) : "";
+  const snapshot = /^\d{4}-\d{2}-\d{2}$/.test(date) ? `, snapshot ${date}` : "";
+  return `A2A Cards, "A2A Agent Card Ecosystem Report"${snapshot}: ${countFormat.format(stats.v1Compliant ?? 0)} of ${countFormat.format(stats.total ?? 0)} indexed Agent Cards pass the A2A v1.0 schema check. https://a2acards.com/stats/`;
+}
+
 export function renderStatsContent({ stats, entries }) {
   const discovery = stats.discovery ?? summarizeDiscovery(entries);
   const declaredBindings = stats.byDeclaredBinding ?? summarizeDeclaredBindings(entries);
@@ -231,6 +237,12 @@ export function renderStatsContent({ stats, entries }) {
     <section class="space-y-3 rounded-lg border border-[#E2E6EC] bg-white p-5">
       <h2 class="text-[16px] font-semibold text-[#111418]">Fastest observed Agent Card discovery URLs</h2>
       ${renderFastestTable(entries, discovery)}
+    </section>
+
+    <section class="space-y-3 rounded-lg border border-[#E2E6EC] bg-white p-5" aria-labelledby="cite-report">
+      <h2 id="cite-report" class="text-[16px] font-semibold text-[#111418]">Cite this report</h2>
+      <p class="text-[14px] leading-relaxed text-[#4F5866]">You can quote these figures with a link to this page. The numbers change after each crawl, so include the snapshot date.</p>
+      <pre class="overflow-x-auto rounded-md border border-[#E2E6EC] bg-[#F7F8FA] p-3 font-mono text-[12px] leading-relaxed text-[#111418]">${escapeHtml(citationText(stats))}</pre>
     </section>
   </main>`;
 }

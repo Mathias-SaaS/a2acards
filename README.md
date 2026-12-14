@@ -50,14 +50,21 @@ For a crawled listing, update the hosted JSON and the next successful crawl can 
 | Full catalog with embedded Agent Cards | [`/registry/index.json`](https://a2acards.com/registry/index.json) |
 | Individual registry entry | `/registry/cards/<slug>.json` |
 | Registry's own Agent Card | [`/.well-known/agent-card.json`](https://a2acards.com/.well-known/agent-card.json) |
+| Agent guide | [`/llms.txt`](https://a2acards.com/llms.txt) |
+| Agent guide with every guide and listing | [`/llms-full.txt`](https://a2acards.com/llms-full.txt) |
+| Markdown view of a listing, category, or guide | `/cards/<slug>.md`, `/categories/<slug>.md`, `/guides/<slug>.md` |
 
 The registry JSON includes a `trust` object with the listing source, last recorded discovery check, A2A v1.0 schema result, declared endpoint hosts, ownership verification status, and listing report URL. Discovery and schema checks cover the listing document. Endpoint ownership is currently unverified, and the legacy `status` and `signed` fields describe card metadata only.
 
-Each listing has a detail page at `/cards/<slug>/` and a badge at `/badges/<slug>.svg`. To add a badge to your own README, use your listing's slug in both URLs.
+Each listing has a detail page at `/cards/<slug>/` and a badge at `/badges/<slug>.svg`. To add a badge to your own README, use your listing's slug in both URLs. The badge shows what the latest crawl found: `Unreachable` if the discovery URL did not respond, `MCP only` for an MCP-only listing, and otherwise the card's A2A schema state (`v1.0 Valid`, `Partial v1.0`, or `v0.3 Legacy`). Each card page has Markdown and HTML snippets with the slug filled in.
 
 ```markdown
 [![A2A Cards status](https://a2acards.com/badges/a2acards-registry.svg)](https://a2acards.com/cards/a2acards-registry/)
 ```
+
+## News
+
+Dated articles on A2A and the agent ecosystem are published at [`/news/`](https://a2acards.com/news/), with an [RSS feed](https://a2acards.com/news/feed.xml), a [JSON index](https://a2acards.com/news/index.json) and a Markdown copy of each article at `/news/<slug>.md`. To add one, create `src/content/news/YYYY-MM-DD-short-slug.md` following [the format and editorial rules](src/content/news/README.md), then run `npm run validate:news`.
 
 ## Local development
 

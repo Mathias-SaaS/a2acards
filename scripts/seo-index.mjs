@@ -71,7 +71,8 @@ export function writeSeoIndex({ distDir, manifestPath, urls }) {
     const html = fs.readFileSync(path.join(distDir, pathname.slice(1), "index.html"), "utf8");
     const hash = fingerprintPage(html, url);
     const oldPage = previous?.pages[url];
-    // On a cache miss the previous content and its dates are unknown.
+    // On a cache miss the previous content and its dates are unknown, so a page stays undated
+    // until its fingerprint changes; an unchanged page is never stamped with a deploy date.
     const lastmod = oldPage?.hash === hash ? oldPage.lastmod : previous ? today : undefined;
     return [url, { hash, ...(lastmod ? { lastmod } : {}) }];
   }));

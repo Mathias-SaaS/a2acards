@@ -40,6 +40,7 @@ test("v1.0 HTTP+JSON interfaces post to message:send", () => {
   const curl = snippet(buildConnectSnippets({ card, cardUrl }), "curl").code;
   assert.match(curl, /-- 'https:\/\/rest\.example\/a2a\/message:send'$/);
   assert.match(curl, /^\s+--data '\{"message":/m);
+  assert.match(curl, /'Content-Type: application\/a2a\+json'/);
 });
 
 test("legacy v0.3 cards use message/send and kind-tagged parts", () => {

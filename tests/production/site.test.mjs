@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
 import test from "node:test";
 import { unstable_startWorker } from "wrangler";
 
-test("production assets migrate the app studio and keep the registry discoverable", { timeout: 30_000 }, async (t) => {
+const localStylesheet = /<link rel="stylesheet" href="\/assets\/[^"]+\.css"/;
+
+test("production assets migrate the app studio and keep the registry discoverable", { timeout: 120_000 }, async (t) => {
+  // The build already ran the prerender once. A second run against the same
+  // dist must give the same pages, so run it again before serving.
+  execFileSync(process.execPath, ["scripts/prerender-seo.mjs"], { stdio: "ignore" });
+
   const worker = await unstable_startWorker({
     config: "wrangler.jsonc",
     dev: { server: { port: 0 }, persist: false },
@@ -23,6 +31,19 @@ test("production assets migrate the app studio and keep the registry discoverabl
     }
   }
 
+  for (const method of ["HEAD", "GET"]) {
+    const alias = await request("/llm.txt", { method });
+    assert.equal(alias.status, 301, `${method} /llm.txt`);
+    const location = alias.headers.get("location");
+    assert.ok(location);
+    assert.equal(new URL(location, origin).href, new URL("/llms.txt", origin).href);
+  }
+
+  const agentGuide = await request("/llms.txt");
+  assert.equal(agentGuide.status, 200);
+  assert.match(agentGuide.headers.get("content-type") ?? "", /^text\/plain\b/);
+  assert.match(await agentGuide.text(), /https:\/\/a2acards\.com\/submit\/agent\.json/);
+
   const home = await request("/");
   assert.equal(home.status, 200);
   const html = await home.text();
@@ -30,14 +51,56 @@ test("production assets migrate the app studio and keep the registry discoverabl
   assert.match(html.match(/<main\b[\s\S]*?<\/main>/)?.[0] ?? "", studioLink);
   assert.match(html.match(/<footer\b[\s\S]*?<\/footer>/)?.[0] ?? "", studioLink);
   assert.doesNotMatch(html, /href="\/apps\/?"/);
+  assert.match(html, localStylesheet, "home page loads the site stylesheet");
+
+  const cardSlug = fs.readdirSync("dist/cards", { withFileTypes: true }).find((entry) => entry.isDirectory())?.name;
+  assert.ok(cardSlug, "at least one card page was pre-rendered");
+  const card = await request(`/cards/${cardSlug}/`);
+  assert.equal(card.status, 200);
+  assert.match(await card.text(), localStylesheet, "card page loads the site stylesheet");
+
+  for (const route of ["/validator/rules/", "/validator/rules/interfaces-required/"]) {
+    assert.equal((await request(route)).status, 200, route);
+  }
 
   const sitemap = await request("/sitemap.xml");
   assert.equal(sitemap.status, 200);
   const xml = await sitemap.text();
   assert.match(xml, /<loc>https:\/\/a2acards\.com\/directory\/<\/loc>/);
+  assert.match(xml, /<loc>https:\/\/a2acards\.com\/guides\/<\/loc>/);
   assert.doesNotMatch(xml, /<loc>https:\/\/a2acards\.com\/apps\/?<\/loc>/);
 
-  for (const route of ["/directory/", "/registry/index.json", "/.well-known/agent-card.json"]) {
+  const news = await request("/news/");
+  assert.equal(news.status, 200);
+  assert.match(await news.text(), /<link rel="alternate" type="application\/rss\+xml" href="\/news\/feed\.xml"/);
+  const feed = await request("/news/feed.xml");
+  assert.equal(feed.status, 200);
+  assert.match(feed.headers.get("content-type") ?? "", /^application\/rss\+xml\b/);
+  assert.match(await feed.text(), /<atom:link href="https:\/\/a2acards\.com\/news\/feed\.xml"/);
+  const newsIndex = await request("/news/index.json");
+  assert.match(newsIndex.headers.get("content-type") ?? "", /^application\/json\b/);
+  assert.equal((await newsIndex.json()).schemaVersion, 1);
+  assert.match(xml, /<loc>https:\/\/a2acards\.com\/news\/<\/loc>/);
+
+  const fullGuide = await request("/llms-full.txt");
+  assert.equal(fullGuide.status, 200);
+  assert.match(fullGuide.headers.get("content-type") ?? "", /^text\/plain\b/);
+  assert.match(await fullGuide.text(), /# Every listed agent/);
+
+  for (const route of [
+    "/cards/a2acards-registry.md",
+    "/categories/coding-dev.md",
+    "/guides/publish-a2a-agent-card.md",
+  ]) {
+    const markdown = await request(route);
+    assert.equal(markdown.status, 200, route);
+    assert.match(markdown.headers.get("content-type") ?? "", /^text\/markdown\b/, route);
+    assert.match(await markdown.text(), /^# /, route);
+  }
+  const cardPage = await (await request("/cards/a2acards-registry/")).text();
+  assert.match(cardPage, /<link rel="alternate" type="text\/markdown" href="\/cards\/a2acards-registry\.md"/);
+
+  for (const route of ["/directory/", "/guides/", "/guides/what-is-a2a/", "/registry/index.json", "/.well-known/agent-card.json"]) {
     assert.equal((await request(route)).status, 200, route);
   }
   assert.equal((await request("/apps/missing/")).status, 404);

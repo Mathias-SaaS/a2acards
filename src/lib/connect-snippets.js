@@ -163,7 +163,9 @@ export function buildConnectSnippets({ card, cardUrl, mcpUrl }) {
   const { path, body } = sendMessageRequest(iface.protocolBinding, iface.protocolVersion);
   const endpoint = joinPath(safeHttpUrl(iface.url), path);
   const v1 = isV1(iface.protocolVersion);
-  const headers = [["Content-Type", "application/json"]];
+  // The v1.0 HTTP+JSON binding recommends the A2A media type.
+  const contentType = v1 && iface.protocolBinding === "HTTP+JSON" ? "application/a2a+json" : "application/json";
+  const headers = [["Content-Type", contentType]];
   if (v1) headers.push(["A2A-Version", "1.0"]);
   if (auth?.name) headers.push([auth.name, auth.value]);
   const bodyJson = JSON.stringify(body);

@@ -135,3 +135,25 @@ test("reports prefill the canonical listing and reject invalid slugs", () => {
   assert.equal(invalid.searchParams.has("listing"), false);
   assert.equal(invalid.searchParams.has("title"), false);
 });
+
+test("endpoint hosts include gRPC hostname:port targets but not other bindings' bare addresses", () => {
+  const grpcOnly = {
+    ...listing,
+    card: { supportedInterfaces: [{ url: "grpc.example.com:443", protocolBinding: "GRPC", protocolVersion: "1.0" }] },
+  };
+  assert.deepEqual(buildListingTrust(grpcOnly).endpointHosts, ["grpc.example.com"]);
+
+  const mixed = {
+    ...listing,
+    card: {
+      supportedInterfaces: [
+        { url: "https://rpc.example/a2a", protocolBinding: "JSONRPC", protocolVersion: "1.0" },
+        { url: "dns:///grpc.example.com:443", protocolBinding: "GRPC", protocolVersion: "1.0" },
+        { url: "[::1]:50051", protocolBinding: "GRPC", protocolVersion: "1.0" },
+        { url: "bare.example.com:443", protocolBinding: "JSONRPC", protocolVersion: "1.0" },
+        { url: "[::::]:443", protocolBinding: "GRPC", protocolVersion: "1.0" },
+      ],
+    },
+  };
+  assert.deepEqual(buildListingTrust(mixed).endpointHosts, ["[::1]", "grpc.example.com", "rpc.example"]);
+});

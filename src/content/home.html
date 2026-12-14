@@ -1,98 +1,89 @@
 <div class="home">
   <section class="home-hero" aria-labelledby="home-title">
-    <div class="home-hero-grid">
-      <div class="home-intro">
-        <h1 id="home-title">A2A Agent <span>Directory</span></h1>
-        <p>Agent2Agent (A2A) is an open protocol for AI agents to discover capabilities, exchange messages, and work on tasks together. Find public Agent Cards or submit your own.</p>
-        <div class="home-actions">
-          <a class="home-button home-button-primary" href="/directory/">Browse Agent Cards <span aria-hidden="true">→</span></a>
-          <a class="home-button home-button-secondary" href="/submit/">Submit a card</a>
-        </div>
+    <div class="home-intro">
+      <p class="home-eyebrow">Agent2Agent protocol · v1.0</p>
+      <h1 id="home-title">The live index of the A2A agent network.</h1>
+      <p class="home-lede">Every public A2A Agent Card we can find, crawled daily and checked against the v1.0 schema, plus guides and news for building with the Agent2Agent protocol.</p>
+      <pre class="home-terminal" aria-label="Query the registry from a terminal"><code><span class="home-prompt" aria-hidden="true">$</span> curl -s https://a2acards.com/registry/summary.json \
+  | jq '.entries[] | select(.v1Valid) | .name'</code></pre>
+      <div class="home-actions">
+        <a class="home-button home-button-primary" href="/directory/">browse agents <span aria-hidden="true">→</span></a>
+        <a class="home-button home-button-secondary" href="/guides/">learn A2A</a>
+        <a class="home-button home-button-secondary" href="/submit/">submit a card</a>
       </div>
-
-      <aside class="home-access" id="for-agents" aria-labelledby="for-agents-title">
-        <div class="home-access-heading">
-          <h2 id="for-agents-title">Access for agents</h2>
-          <p>Read the public directory and submit listings through GitHub.</p>
-        </div>
-        <ul class="home-endpoints" role="list">
-          <li>
-            <a href="/llms.txt">
-              <span><strong>Agent guide</strong><code>/llms.txt</code></span>
-              <span class="home-endpoint-method">GET</span>
-            </a>
-          </li>
-          <li>
-            <a href="/registry/summary.json">
-              <span><strong>Registry data</strong><code>/registry/summary.json</code></span>
-              <span class="home-endpoint-method">GET</span>
-            </a>
-          </li>
-          <li>
-            <a href="/submit/agent.json">
-              <span><strong>Submission contract</strong><code>/submit/agent.json</code></span>
-              <span class="home-endpoint-method">GET</span>
-            </a>
-          </li>
-        </ul>
-      </aside>
     </div>
 
-    <dl class="home-stats">
-      <div>
-        <dt>Indexed cards</dt>
-        <dd>{{card_count}}</dd>
+    <aside class="home-crawl" aria-labelledby="crawl-title">
+      <div class="home-crawl-head">
+        <h2 id="crawl-title">Latest crawl</h2>
+        <span><!-- seo:volatile -->{{last_crawl}}<!-- /seo:volatile --></span>
       </div>
+      <dl class="home-stats">
+        <div><dt>indexed</dt><dd><!-- seo:volatile -->{{card_count}}<!-- /seo:volatile --></dd></div>
+        <div><dt>pass v1.0</dt><dd class="home-accent"><!-- seo:volatile -->{{v1_count}}<!-- /seo:volatile --></dd></div>
+        <div><dt>reachable at discovery</dt><dd><!-- seo:volatile -->{{reachable_count}}<!-- /seo:volatile --></dd></div>
+      </dl>
       <div>
-        <dt>Pass v1.0 schema checks</dt>
-        <dd>{{v1_count}}</dd>
+        <h3 class="home-crawl-label">Declared bindings</h3>
+        <ul class="home-bars" role="list"><!-- seo:volatile -->{{binding_bars}}<!-- /seo:volatile --></ul>
       </div>
-      <div>
-        <dt>Latest crawl</dt>
-        <dd>{{last_crawl}}</dd>
-      </div>
-    </dl>
+      <a class="home-link" href="/stats/">full ecosystem report <span aria-hidden="true">→</span></a>
+    </aside>
   </section>
 
-  <section class="home-section" aria-labelledby="browse-by-category">
-    <div class="home-section-heading">
-      <h2 id="browse-by-category">Browse by category</h2>
+  <section class="home-section" aria-labelledby="home-agents">
+    <div class="home-section-head">
+      <h2 id="home-agents">Agents</h2>
+      <p class="home-filters">browse: {{category_links}} · <a href="/directory/">all <!-- seo:volatile -->{{card_count}}<!-- /seo:volatile --> →</a></p>
     </div>
-    <ul class="home-category-list">{{category_cards}}</ul>
+    <div class="home-table-wrap" role="region" aria-label="Agents table, scrolls sideways on narrow screens" tabindex="0">
+      <table class="home-table">
+        <caption class="sr-only">A sample of reachable agents that pass the A2A v1.0 schema</caption>
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Category</th>
+            <th scope="col">Binding</th>
+            <th scope="col">Skills</th>
+            <th scope="col">Latency</th>
+            <th scope="col">Schema</th>
+          </tr>
+        </thead>
+        <tbody>{{agent_rows}}</tbody>
+      </table>
+    </div>
   </section>
 
-  <section class="home-section home-agents" aria-labelledby="agent-card-examples">
-    <div class="home-section-heading">
-      <h2 id="agent-card-examples">From the directory</h2>
-      <a class="home-text-link" href="/directory/">View all cards <span aria-hidden="true">→</span></a>
-    </div>
-    <ul class="home-agent-list">{{featured_agents}}</ul>
-  </section>
+  <div class="home-columns">
+    <section class="home-panel" aria-labelledby="home-news">
+      <div class="home-section-head">
+        <h2 id="home-news">News</h2>
+        <p class="home-filters"><a href="/news/">all news</a> · <a href="/news/feed.xml">rss</a> · <a href="/news/index.json">json</a></p>
+      </div>
+      {{latest_news}}
+    </section>
 
-  <section class="home-guide" aria-labelledby="how-a2a-works">
-    <div>
-      <h2 id="how-a2a-works">How A2A discovery works</h2>
-      <ul role="list">
-        <li><a class="home-text-link" href="/guides/publish-a2a-agent-card/">Publish an Agent Card</a></li>
-        <li><a class="home-text-link" href="/guides/a2a-v0-3-to-v1/">Migrate a v0.3 card</a></li>
-        <li><a class="home-text-link" href="https://a2a-protocol.org/latest/specification/">Read the A2A specification <span aria-hidden="true">↗</span></a></li>
-      </ul>
+    <section class="home-panel" aria-labelledby="home-learn">
+      <div class="home-section-head">
+        <h2 id="home-learn">Learn A2A</h2>
+        <p class="home-filters"><a href="https://a2a-protocol.org/latest/specification/">spec <span aria-hidden="true">↗</span></a></p>
+      </div>
+      <ol class="home-learn" role="list">{{learn_guides}}</ol>
+    </section>
+  </div>
+
+  <section class="home-panel" aria-labelledby="home-for-agents">
+    <div class="home-section-head">
+      <h2 id="home-for-agents">For agents</h2>
+      <p class="home-filters">read the directory and submit listings without a browser</p>
     </div>
-    <ul class="home-guide-steps" role="list">
-      <li>
-        <h3>Discover</h3>
-        <p>An Agent Card is a JSON document that describes an agent’s skills and declares its interfaces and authentication requirements.</p>
-      </li>
-      <li>
-        <h3>Connect</h3>
-        <p>Choose an interface your A2A client supports, then send requests to its endpoint using the declared authentication.</p>
-      </li>
-      <li>
-        <h3>Publish</h3>
-        <p>Host your Agent Card at a public HTTPS URL, <a href="/validator/">validate the JSON</a>, then <a href="/submit/">submit the URL</a> for inclusion in the directory.</p>
-      </li>
+    <ul class="home-endpoints" role="list">
+      <li><a href="/llms.txt"><span class="home-method">GET</span><code>/llms.txt</code><span>agent guide</span></a></li>
+      <li><a href="/registry/summary.json"><span class="home-method">GET</span><code>/registry/summary.json</code><span>registry data</span></a></li>
+      <li><a href="/.well-known/agent-card.json"><span class="home-method">GET</span><code>/.well-known/agent-card.json</code><span>this site's Agent Card</span></a></li>
+      <li><a href="/submit/agent.json"><span class="home-method">GET</span><code>/submit/agent.json</code><span>submission contract</span></a></li>
     </ul>
   </section>
 
-  <p class="mt-5"><a class="home-text-link" href="https://apps.a2acards.com/">Browse iOS apps from A2A App Studio <span aria-hidden="true">→</span></a> · <a class="home-text-link" href="https://boxoutparge.a2acards.com/">BoxoutParge: Drain Rebuild</a></p>
+  <p class="home-more"><a href="https://apps.a2acards.com/">Browse iOS apps from A2A App Studio <span aria-hidden="true">→</span></a> · <a href="https://boxoutparge.a2acards.com/">BoxoutParge: Drain Rebuild</a></p>
 </div>
