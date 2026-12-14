@@ -59,6 +59,10 @@ test("production assets migrate the app studio and keep the registry discoverabl
   assert.equal(card.status, 200);
   assert.match(await card.text(), localStylesheet, "card page loads the site stylesheet");
 
+  for (const route of ["/validator/rules/", "/validator/rules/interfaces-required/"]) {
+    assert.equal((await request(route)).status, 200, route);
+  }
+
   const sitemap = await request("/sitemap.xml");
   assert.equal(sitemap.status, 200);
   const xml = await sitemap.text();
@@ -78,7 +82,7 @@ test("production assets migrate the app studio and keep the registry discoverabl
   assert.equal((await newsIndex.json()).schemaVersion, 1);
   assert.match(xml, /<loc>https:\/\/a2acards\.com\/news\/<\/loc>/);
 
-  for (const route of ["/directory/", "/registry/index.json", "/.well-known/agent-card.json"]) {
+  for (const route of ["/directory/", "/guides/", "/guides/what-is-a2a/", "/registry/index.json", "/.well-known/agent-card.json"]) {
     assert.equal((await request(route)).status, 200, route);
   }
   assert.equal((await request("/apps/missing/")).status, 404);

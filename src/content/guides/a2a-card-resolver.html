@@ -1,0 +1,83 @@
+<article class="mx-auto max-w-3xl space-y-8">
+  <header class="space-y-3 border-b border-[#E2E6EC] pb-6">
+    <h1 class="text-3xl font-semibold leading-tight text-[#111418] sm:text-4xl">Fetch an Agent Card with A2ACardResolver (Python)</h1>
+    <p class="text-base leading-relaxed text-[#4F5866]"><code>A2ACardResolver</code> is the class in the official A2A Python SDK that downloads and parses an agent's card. This guide shows how to use it, how it handles older v0.3 cards, and how to turn the card into a working client.</p>
+  </header>
+
+<section class="space-y-3" aria-labelledby="install">
+<h2 id="install" class="text-xl font-semibold text-[#111418]">Install the SDK</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">The examples use <code>a2a-sdk</code> 1.4.1, the current release when this guide was written. The resolver takes an <code>httpx</code> async client.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-bash">pip install a2a-sdk httpx</code></pre>
+</section>
+
+<section class="space-y-3" aria-labelledby="basic">
+<h2 id="basic" class="text-xl font-semibold text-[#111418]">Resolve a card</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Pass the agent's base URL. By default the resolver requests <code>{base_url}/.well-known/agent-card.json</code> and returns an <code>AgentCard</code> object.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-python">import asyncio
+import httpx
+from a2a.client import A2ACardResolver
+
+async def main():
+    async with httpx.AsyncClient() as http:
+        resolver = A2ACardResolver(http, "https://agent.example.com")
+        card = await resolver.get_agent_card()
+        print(card.name)
+        for iface in card.supported_interfaces:
+            print(iface.protocol_binding, iface.url)
+
+asyncio.run(main())</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">The returned object is a Protocol Buffers message, so fields use snake_case in Python (<code>supported_interfaces</code>), even though the JSON uses camelCase.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="options">
+<h2 id="options" class="text-xl font-semibold text-[#111418]">Options</h2>
+<div class="overflow-x-auto rounded-lg border border-[#E2E6EC]"><table class="w-full border-collapse text-left text-sm">
+<thead><tr><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Argument</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Where</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">What it does</th></tr></thead>
+<tbody>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>agent_card_path</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Constructor</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Card path relative to the base URL. Defaults to <code>/.well-known/agent-card.json</code>.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>relative_card_path</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>get_agent_card()</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Overrides the path for one call. Use <code>"/"</code> when the base URL is itself the card URL.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>http_kwargs</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>get_agent_card()</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Extra arguments for the <code>httpx</code> GET, such as headers or a timeout.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>signature_verifier</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>get_agent_card()</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">A callable that verifies the card's signatures and raises if none is valid.</td></tr>
+</tbody>
+</table></div>
+<p class="text-sm leading-relaxed text-[#4F5866]">If the request fails, returns an HTTP error, or the body is not a JSON object that protobuf can parse into an <code>AgentCard</code>, the call raises <code>AgentCardResolutionError</code> from <code>a2a.client</code>.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">Parsing is not schema validation. The resolver maps older fields, then parses with protobuf <code>ParseDict</code> and ignores unknown fields, and it does not enforce the fields the specification marks as required. A <code>200</code> response holding a JSON object without <code>name</code>, <code>supportedInterfaces</code> or <code>skills</code> can still come back as an <code>AgentCard</code> with empty values. Check the required fields yourself before you rely on the card, or paste the card into the <a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/">validator</a> while you develop.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="v03">
+<h2 id="v03" class="text-xl font-semibold text-[#111418]">Older v0.3 cards</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Before parsing, the resolver maps common v0.3 fields to v1.0: top-level <code>url</code>, <code>preferredTransport</code> and <code>additionalInterfaces</code> become <code>supportedInterfaces</code>, <code>supportsAuthenticatedExtendedCard</code> becomes <code>capabilities.extendedAgentCard</code>, and <code>security</code> becomes <code>securityRequirements</code>. Unknown fields are ignored. That makes a v0.3 card usable from a v1.0 client, but publishers should still <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-v0-3-to-v1/">migrate their cards</a> so every client reads them the same way.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="client">
+<h2 id="client" class="text-xl font-semibold text-[#111418]">From card to client</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Hand the card to <code>create_client</code>, which picks a transport from <code>supportedInterfaces</code>. With the default <code>ClientConfig</code>, the client only accepts <code>JSONRPC</code>, so a card that offers only <code>HTTP+JSON</code> or <code>GRPC</code> raises <code>ValueError: no compatible transports found</code>. List the bindings your client should accept in <code>supported_protocol_bindings</code>, in your order of preference, as below. gRPC also needs the SDK's gRPC extras and a <code>grpc_channel_factory</code>. You can also pass a base URL straight to <code>create_client</code> and let it resolve the card for you.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-python"># Run inside an async function, after resolving the card.
+import uuid
+from a2a.client import ClientConfig, create_client
+from a2a.types import Message, Part, Role, SendMessageRequest
+
+config = ClientConfig(supported_protocol_bindings=["JSONRPC", "HTTP+JSON"])
+client = await create_client(card, client_config=config)
+request = SendMessageRequest(
+    message=Message(
+        role=Role.ROLE_USER,
+        message_id=str(uuid.uuid4()),
+        parts=[Part(text="Hello")],
+    )
+)
+async for event in client.send_message(request):
+    print(event)
+await client.close()</code></pre>
+</section>
+
+<section class="space-y-3" aria-labelledby="verify">
+<h2 id="verify" class="text-xl font-semibold text-[#111418]">Verify signed cards</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">For signed cards, build a verifier with <code>a2a.utils.signing.create_signature_verifier</code> and pass it as <code>signature_verifier</code>. Pin the JWKS URLs you trust instead of trusting the <code>jku</code> in the card. Details are in <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/sign-a2a-agent-card/">How to sign an A2A Agent Card</a>.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="find-cards">
+<h2 id="find-cards" class="text-xl font-semibold text-[#111418]">Find cards to try</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">The <a class="font-medium text-[#176345] underline underline-offset-2" href="/directory/">directory</a> lists public discovery URLs, and <a class="font-medium text-[#176345] underline underline-offset-2" href="/registry/summary.json">/registry/summary.json</a> exposes them as JSON. Each entry's <code>cardUrl</code> can be split into a base URL and path for the resolver.</p>
+</section>
+</article>

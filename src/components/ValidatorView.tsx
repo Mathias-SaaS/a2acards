@@ -3,6 +3,7 @@ import { AlertCircle, AlertTriangle, CheckCircle2, Globe, Loader2 } from "lucide
 import { validateAgentCard } from "../lib/a2a-schema";
 import type { AgentCard } from "../lib/a2a-schema";
 import { bindingBadgeClass, VALIDATOR_PRESETS } from "../lib/ui-helpers";
+import { validatorRulePath } from "../lib/validator-rules.js";
 
 interface ValidatorViewProps {
   initialJson: string;
@@ -203,6 +204,7 @@ export function ValidatorView({ initialJson }: ValidatorViewProps) {
                         {issue.hint && (
                           <p className="text-[12px] text-[#4F5866]">{issue.hint}</p>
                         )}
+                        <RuleLink rule={issue.rule} />
                       </div>
                     </div>
                   ))}
@@ -219,6 +221,7 @@ export function ValidatorView({ initialJson }: ValidatorViewProps) {
                         {issue.hint && (
                           <p className="text-[12px] text-[#4F5866]">{issue.hint}</p>
                         )}
+                        <RuleLink rule={issue.rule} />
                       </div>
                     </div>
                   ))}
@@ -269,5 +272,15 @@ export function ValidatorView({ initialJson }: ValidatorViewProps) {
         </div>
       </div>
     </div>
+  );
+}
+
+function RuleLink({ rule }: { rule?: string }) {
+  const href = validatorRulePath(rule);
+  if (!href) return null;
+  return (
+    <a href={href} className="inline-flex text-[12px] font-medium text-[#0A7C59] hover:underline">
+      How to fix <span className="ml-1 font-mono text-[11px] text-[#6B7482]">{rule}</span>
+    </a>
   );
 }

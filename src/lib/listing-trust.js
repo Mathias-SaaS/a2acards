@@ -1,4 +1,4 @@
-import { extractInterfaces } from "./a2a-validator.js";
+import { extractInterfaces, parseGrpcTarget } from "./a2a-validator.js";
 
 const SITE_ORIGIN = "https://a2acards.com";
 const SELF_CARD_URL = `${SITE_ORIGIN}/.well-known/agent-card.json`;
@@ -50,13 +50,18 @@ function discoveryEvidence(entry) {
 export function buildListingTrust(entry) {
   const isFirstParty =
     entry.source === "curated" && entry.slug === "a2acards-registry" && entry.cardUrl === SELF_CARD_URL;
-  const endpointUrls = entry.mcpUrl
-    ? [entry.mcpUrl]
-    : extractInterfaces(entry.card).map(({ url }) => url);
+  const endpoints = entry.mcpUrl
+    ? [{ url: entry.mcpUrl, protocolBinding: "" }]
+    : extractInterfaces(entry.card);
   const endpointHosts = new Set();
-  for (const value of endpointUrls) {
+  for (const { url: value, protocolBinding } of endpoints) {
     const url = parseSafeHttpUrl(value);
-    if (url) endpointHosts.add(url.hostname);
+    if (url) {
+      endpointHosts.add(url.hostname);
+      continue;
+    }
+    const grpcTarget = protocolBinding === "GRPC" ? parseGrpcTarget(value) : null;
+    if (grpcTarget) endpointHosts.add(grpcTarget.host);
   }
 
   return {

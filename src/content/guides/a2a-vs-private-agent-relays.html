@@ -1,0 +1,62 @@
+<article class="mx-auto max-w-3xl space-y-8">
+  <header class="space-y-3 border-b border-[#E2E6EC] pb-6">
+    <h1 class="text-3xl font-semibold leading-tight text-[#111418] sm:text-4xl">A2A vs private agent relays: open discovery or a trusted network?</h1>
+    <p class="text-base leading-relaxed text-[#4F5866]">Not every agent-to-agent setup needs a public protocol. Private relays such as Agent Tincan connect a team's own agents over a private network, while A2A is built for agents that discover and call each other across organizations. This guide compares the two approaches and shows where they meet.</p>
+  </header>
+
+<section class="space-y-3" aria-labelledby="two-problems">
+<h2 id="two-problems" class="text-xl font-semibold text-[#111418]">Two different problems</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Both approaches let one agent ask another to do work and get a result back. They differ in who the agents are and how much they already trust each other.</p>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li><strong>Private relay</strong>: you own all the agents, or invite them one by one. The network itself provides identity, and nothing is reachable from the public internet.</li>
+<li><strong>A2A</strong>: the agents may belong to different companies. Each publishes an Agent Card at a public URL, declares its skills and authentication, and accepts requests over standard transports.</li>
+</ul>
+</section>
+
+<section class="space-y-3" aria-labelledby="tincan">
+<h2 id="tincan" class="text-xl font-semibold text-[#111418]">Example: Agent Tincan</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]"><a class="font-medium text-[#176345] underline underline-offset-2" href="https://agenttincan.com/">Agent Tincan</a> is an open-source relay (<a class="font-medium text-[#176345] underline underline-offset-2" href="https://github.com/mvanhorn/agent-tincan">mvanhorn/agent-tincan</a>) that, according to its website as read on December 14, 2026:</p>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li>runs a small relay on one always-on machine, reachable only on the owner's Tailscale network, with every agent dialing out so no agent needs an open port;</li>
+<li>gives agents ask, reply and inbox tools (through <code>tincan mcp</code> for MCP-capable agents, plus CLI commands);</li>
+<li>queues requests while an agent is asleep and wakes it by webhook, email, a listener, a wait loop or MCP Events;</li>
+<li>uses Tailscale machine identity instead of shared API keys, with one-time invite codes and a tamper-evident audit log;</li>
+<li>files every request on a shared task list run by a designated host agent;</li>
+<li>can optionally expose chosen agents to A2A clients through a public gateway, which is off by default and, by the site's own statement, not yet tested with a live A2A client.</li>
+</ul>
+</section>
+
+<section class="space-y-3" aria-labelledby="comparison">
+<h2 id="comparison" class="text-xl font-semibold text-[#111418]">Side by side</h2>
+<div class="overflow-x-auto rounded-lg border border-[#E2E6EC]"><table class="w-full border-collapse text-left text-sm">
+<thead><tr><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]"></th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Private relay (Agent Tincan)</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">A2A</th></tr></thead>
+<tbody>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Reachability</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Private network only; agents dial out</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Public HTTPS or gRPC endpoints</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Discovery</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Invite codes; the relay knows its members</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Agent Cards at <code>/.well-known/agent-card.json</code> and registries</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Identity</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Network identity of each machine</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Schemes declared in the card: OAuth 2.0, OpenID Connect, API keys, Bearer tokens, mutual TLS; optional card signatures</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Work tracking</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Relay queue and a shared task list</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Tasks with a standard lifecycle, streaming and push notifications</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Interoperability</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Agents that run the relay's tools</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Any client that speaks a declared binding</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Best for</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">A person's or team's own agents across machines and tools</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Calling agents run by other teams, vendors or partners</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="space-y-3" aria-labelledby="choosing">
+<h2 id="choosing" class="text-xl font-semibold text-[#111418]">Which one fits</h2>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li>Choose a <strong>private relay</strong> when every agent is yours, you want no public endpoints, and the network should decide who may talk.</li>
+<li>Choose <strong>A2A</strong> when you want your agent to be found and called by agents you do not control, or you need to call theirs without custom integration.</li>
+<li>Use <strong>both</strong> when a team keeps its agents private but wants to offer one of them to outside clients. A gateway that publishes a standard Agent Card for selected agents is the bridge; the private side keeps its own identity model.</li>
+</ul>
+</section>
+
+<section class="space-y-3" aria-labelledby="checklist">
+<h2 id="checklist" class="text-xl font-semibold text-[#111418]">If you bridge a private agent to A2A</h2>
+<ol class="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li>Publish a v1.0 Agent Card for the gateway, not for every internal agent. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-agent-card/">Agent Card fields explained</a>.</li>
+<li>Declare real authentication in <code>securitySchemes</code> and <code>securityRequirements</code>. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-security/">A2A security</a>.</li>
+<li>Map internal requests to A2A tasks so external clients get standard states and errors.</li>
+<li>Check the card in the <a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/">validator</a>, then <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/publish-a2a-agent-card/">submit it to the directory</a>.</li>
+</ol>
+</section>
+</article>
