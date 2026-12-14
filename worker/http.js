@@ -95,20 +95,32 @@ async function runJsonRpcMethod(method, params, env) {
     case "GetExtendedAgentCard":
       throw new A2AError("extendedCardNotConfigured", "This agent has no extended Agent Card.");
     default:
-      if (TASK_METHODS.has(method)) throw new A2AError("taskNotFound", "This agent keeps no tasks; SendMessage answers with a Message.");
+      if (TASK_METHODS.has(method)) {
+        const taskId = params && typeof params === "object" ? params.id ?? params.taskId : undefined;
+        throw new A2AError("taskNotFound", "This agent keeps no tasks; SendMessage answers with a Message.", {
+          taskId: typeof taskId === "string" ? taskId.slice(0, 200) : undefined,
+        });
+      }
       if (PUSH_METHODS.has(method)) throw new A2AError("pushNotSupported", "This agent does not send push notifications.");
       if (method.includes("/")) {
         throw new A2AError(
           "versionNotSupported",
           `"${method.slice(0, 40)}" is an A2A 0.3 method. This agent implements A2A ${SUPPORTED_VERSION}; use SendMessage.`,
+          { supportedVersions: SUPPORTED_VERSION },
         );
       }
       throw new A2AError("methodNotFound", `Unknown method "${method.slice(0, 60)}".`);
   }
 }
 
+// A2A errors carry a google.rpc.ErrorInfo in `error.data` (A2A 1.0, section 9.5).
 function rpcError(id, error) {
-  return json({ jsonrpc: "2.0", id, error: { code: error.code, message: error.message } });
+  const details = error.details();
+  return json({
+    jsonrpc: "2.0",
+    id,
+    error: { code: error.code, message: error.message, ...(details.length ? { data: details } : {}) },
+  });
 }
 
 export async function handleJsonRpc(request, env, url) {
@@ -147,27 +159,18 @@ export async function handleJsonRpc(request, env, url) {
 
 // ---------------------------------------------------------------- HTTP+JSON
 
-function problem(error) {
-  return json(
-    {
-      type: `https://a2a-protocol.org/errors/${error.type}`,
-      title: error.title,
-      status: error.status,
-      detail: error.message,
-      ...(error.kind === "versionNotSupported" ? { supportedVersions: [SUPPORTED_VERSION] } : {}),
-    },
-    error.status,
-    "application/problem+json",
-  );
+// HTTP+JSON errors use the google.rpc.Status envelope with ErrorInfo details,
+// so A2A 1.0 clients can read the reason, for example TASK_NOT_FOUND.
+function errorEnvelope(status, grpcStatus, message, details = [], headers = {}) {
+  return json({ error: { code: status, status: grpcStatus, message, details } }, status, "application/json", headers);
+}
+
+function restError(error) {
+  return errorEnvelope(error.status, error.grpcStatus, error.message, error.details());
 }
 
 function methodNotAllowed(allow) {
-  return json(
-    { type: "about:blank", title: "Method not allowed", status: 405, detail: `Use ${allow}.` },
-    405,
-    "application/problem+json",
-    { Allow: `${allow}, OPTIONS` },
-  );
+  return errorEnvelope(405, "UNIMPLEMENTED", `Use ${allow}.`, [], { Allow: `${allow}, OPTIONS` });
 }
 
 export async function handleRest(request, env, url, path) {
@@ -189,21 +192,26 @@ export async function handleRest(request, env, url, path) {
     if (/^\/tasks\/[^/]+\/pushNotificationConfigs(\/[^/]+)?$/.test(path)) {
       throw new A2AError("pushNotSupported", "This agent does not send push notifications.");
     }
-    if (/^\/tasks\/[^/]+$/.test(path) || /^\/tasks\/[^/]+:(cancel|subscribe)$/.test(path)) {
-      throw new A2AError("taskNotFound", "This agent keeps no tasks; /message:send answers with a Message.");
+    const taskPath = /^\/tasks\/([^/:]+)(?::(?:cancel|subscribe))?$/.exec(path);
+    if (taskPath) {
+      let taskId = taskPath[1];
+      try {
+        taskId = decodeURIComponent(taskId);
+      } catch {
+        // keep the raw path segment
+      }
+      throw new A2AError("taskNotFound", "This agent keeps no tasks; /message:send answers with a Message.", {
+        taskId: taskId.slice(0, 200),
+      });
     }
     if (path === "/extendedAgentCard") {
       throw new A2AError("extendedCardNotConfigured", "This agent has no extended Agent Card.");
     }
-    return json(
-      { type: "about:blank", title: "Not found", status: 404, detail: "Unknown A2A HTTP+JSON operation." },
-      404,
-      "application/problem+json",
-    );
+    return errorEnvelope(404, "NOT_FOUND", "Unknown A2A HTTP+JSON operation.");
   } catch (error) {
-    if (error instanceof A2AError) return problem(error);
+    if (error instanceof A2AError) return restError(error);
     console.error("a2a rest", error);
-    return problem(new A2AError("internal", "Internal error."));
+    return restError(new A2AError("internal", "Internal error."));
   }
 }
 
@@ -236,9 +244,5 @@ export async function handleA2A(request, env) {
     return handleJsonRpc(request, env, url);
   }
   if (path.startsWith(`${A2A_BASE_PATH}/`)) return handleRest(request, env, url, path.slice(A2A_BASE_PATH.length));
-  return json(
-    { type: "about:blank", title: "Not found", status: 404, detail: "Unknown A2A endpoint. See /a2a." },
-    404,
-    "application/problem+json",
-  );
+  return errorEnvelope(404, "NOT_FOUND", "Unknown A2A endpoint. See /a2a.");
 }

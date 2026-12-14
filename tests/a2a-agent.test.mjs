@@ -24,17 +24,38 @@ const entry = (slug, extra = {}) => ({
   specVersion: "1.0",
   v1Valid: true,
   health: { status: "online" },
+  trust: { discovery: { status: "reachable", checkedAt: "2026-12-13T21:42:53.982Z" } },
   ...extra,
 });
 
 const summary = {
   generatedAt: "2026-12-14T00:00:00.000Z",
-  stats: { total: 4, online: 3, v1Compliant: 3, byBinding: { JSONRPC: 3, "HTTP+JSON": 1 }, byCategory: {} },
+  stats: {
+    total: 5,
+    online: 4,
+    v1Compliant: 4,
+    discovery: { sampleSize: 4, reachable: 3, unreachable: 1, lastCheckedAt: "2026-12-13T21:42:53.982Z" },
+    byBinding: { JSONRPC: 4, "HTTP+JSON": 1 },
+    byCategory: {},
+  },
   entries: [
     entry("weather-oracle", { tags: ["weather", "forecast"], description: "Hourly weather forecasts." }),
-    entry("storm-tracker", { tags: ["weather"], v1Valid: false, specVersion: "0.3-legacy", health: { status: "unreachable" } }),
+    entry("storm-tracker", {
+      tags: ["weather"],
+      v1Valid: false,
+      specVersion: "0.3-legacy",
+      health: { status: "unreachable" },
+      trust: { discovery: { status: "unreachable", checkedAt: "2026-12-13T21:42:53.982Z" } },
+    }),
     entry("trip-planner", { category: "Travel & Commerce", bindings: ["HTTP+JSON"], tags: ["travel", "booking"], streaming: true }),
     entry("ledger-bot", { category: "Finance & Ops", description: "Books invoices and weather-proof ledgers." }),
+    // A curated listing: synthetic online health, but its discovery URL was never crawled.
+    entry("curated-desk", {
+      category: "Developer Tools",
+      description: "Curated desk listing.",
+      health: { status: "online" },
+      trust: { discovery: { status: "not_checked" } },
+    }),
   ],
 };
 
@@ -63,6 +84,27 @@ let counter = 0;
 const ctx = { loadJson, newId: () => `id-${++counter}` };
 
 const userMessage = (parts, extra = {}) => ({ message: { messageId: "m-1", role: "ROLE_USER", parts, ...extra } });
+
+test("reachability comes from the recorded discovery check, not synthetic health", async () => {
+  // curated-desk has online health but was never crawled, so it is neither reachable nor unreachable.
+  const byStatus = (args) => searchCards(summary, args).results.map((r) => r.slug).sort();
+  assert.deepEqual(byStatus({ reachable: true }), ["ledger-bot", "trip-planner", "weather-oracle"]);
+  assert.deepEqual(byStatus({ reachable: false }), ["storm-tracker"]);
+  const curated = searchCards(summary, { terms: ["curated"] }).results[0];
+  assert.equal(curated.reachable, null);
+  assert.equal(curated.discovery, "not_checked");
+  const checked = searchCards(summary, { terms: ["storm"] }).results[0];
+  assert.equal(checked.reachable, false);
+  assert.equal(checked.discovery, "unreachable");
+
+  const stats = (await handleSendMessage(userMessage([{ text: "stats" }]), ctx)).message;
+  assert.equal(stats.parts[1].data.reachable, 3);
+  assert.equal(stats.parts[1].data.unreachable, 1);
+  assert.match(stats.parts[0].text, /3 of 4 checked discovery URLs were reachable/);
+
+  const text = (await handleSendMessage(userMessage([{ text: "curated desk" }]), ctx)).message.parts[0].text;
+  assert.match(text, /reachability not checked/);
+});
 
 test("text searches turn words into filters and terms", () => {
   assert.deepEqual(parseSearchText("Find weather agents binding:json-rpc v1.0 reachable"), {
@@ -97,7 +139,7 @@ test("search requires every term, applies filters and pages results", () => {
   assert.equal(page.nextOffset, 2);
   const last = searchCards(summary, { limit: 2, offset: 2 });
   assert.equal(last.results.length, 2);
-  assert.equal(last.nextOffset, undefined);
+  assert.equal(last.nextOffset, 4);
   assert.equal(searchCards(summary, { limit: 500 }).limit, 50);
 });
 
@@ -195,6 +237,11 @@ test("JSON-RPC binding implements SendMessage and A2A errors", async () => {
 
   const codes = async (method, params = {}, headers) => (await (await rpc({ jsonrpc: "2.0", id: 1, method, params }, headers)).json()).error.code;
   assert.equal(await codes("GetTask", { id: "t" }), -32001);
+  const taskError = (await (await rpc({ jsonrpc: "2.0", id: 1, method: "GetTask", params: { id: "t" } })).json()).error;
+  assert.equal(taskError.data[0]["@type"], "type.googleapis.com/google.rpc.ErrorInfo");
+  assert.equal(taskError.data[0].reason, "TASK_NOT_FOUND");
+  assert.equal(taskError.data[0].domain, "a2a-protocol.org");
+  assert.equal(taskError.data[0].metadata.taskId, "t");
   assert.equal(await codes("CancelTask", { id: "t" }), -32001);
   assert.equal(await codes("SendStreamingMessage"), -32004);
   assert.equal(await codes("CreateTaskPushNotificationConfig"), -32003);
@@ -234,25 +281,37 @@ test("HTTP+JSON binding maps operations and errors to HTTP", async () => {
   });
   assert.equal(sent.status, 200);
   assert.match(sent.headers.get("content-type"), /^application\/a2a\+json/);
-  assert.equal((await sent.json()).message.parts[1].data.total, 4);
+  assert.equal((await sent.json()).message.parts[1].data.total, 5);
 
   const notFound = await call("/tasks/abc");
   assert.equal(notFound.status, 404);
-  assert.match(notFound.headers.get("content-type"), /^application\/problem\+json/);
-  assert.equal((await notFound.json()).type, "https://a2a-protocol.org/errors/task-not-found");
+  assert.match(notFound.headers.get("content-type"), /^application\/json/);
+  const { error } = await notFound.json();
+  assert.equal(error.code, 404);
+  assert.equal(error.status, "NOT_FOUND");
+  assert.equal(error.details.length, 1);
+  assert.equal(error.details[0]["@type"], "type.googleapis.com/google.rpc.ErrorInfo");
+  assert.equal(error.details[0].reason, "TASK_NOT_FOUND");
+  assert.equal(error.details[0].domain, "a2a-protocol.org");
+  assert.equal(error.details[0].metadata.taskId, "abc");
+  assert.equal((await (await call("/tasks/abc:cancel", { method: "POST" })).json()).error.details[0].reason, "TASK_NOT_FOUND");
 
   assert.equal((await call("/tasks")).status, 200);
   assert.equal((await call("/message:stream", { method: "POST", body: "{}" })).status, 400);
   assert.equal((await call("/message:send")).status, 405);
   const version = await call("/tasks", { headers: { "A2A-Version": "2.0" } });
-  assert.deepEqual((await version.json()).supportedVersions, ["1.0"]);
+  assert.equal(version.status, 400);
+  const versionError = (await version.json()).error;
+  assert.equal(versionError.status, "FAILED_PRECONDITION");
+  assert.equal(versionError.details[0].reason, "VERSION_NOT_SUPPORTED");
+  assert.equal(versionError.details[0].metadata.supportedVersions, "1.0");
 });
 
 test("the Worker only handles /a2a and serves everything else from assets", async () => {
   const info = await worker.fetch(new Request("https://a2acards.com/a2a"), env);
   assert.equal((await info.json()).interfaces[0].url, "https://a2acards.com/a2a/v1");
   const asset = await worker.fetch(new Request("https://a2acards.com/registry/summary.json"), env);
-  assert.equal((await asset.json()).stats.total, 4);
+  assert.equal((await asset.json()).stats.total, 5);
   const preflight = await worker.fetch(new Request("https://a2acards.com/a2a/v1", { method: "OPTIONS" }), env);
   assert.equal(preflight.status, 204);
   assert.match(preflight.headers.get("access-control-allow-headers"), /A2A-Version/);

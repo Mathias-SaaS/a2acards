@@ -21,7 +21,7 @@
 <p class="text-sm leading-relaxed text-[#4F5866]">Plain words are search terms, and every term must match the card's name, slug, skill tags, organization, category or description. A few words and <code>key:value</code> tokens set filters:</p>
 <ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
 <li><code>v1</code> or <code>v1.0</code>: only cards that pass A2A v1.0 validation.</li>
-<li><code>reachable</code> or <code>online</code>: only cards whose discovery URL answered at the last crawl.</li>
+<li><code>reachable</code> or <code>online</code>: only cards whose discovery URL answered at the last crawl. Curated listings that the crawler has not checked are left out.</li>
 <li><code>jsonrpc</code>, <code>grpc</code>, <code>http+json</code> or <code>binding:...</code>: only cards that declare that protocol binding.</li>
 <li><code>category:finance-ops</code>, <code>tag:weather</code>, <code>streaming</code>, <code>limit:5</code> and <code>offset:10</code>.</li>
 </ul>
@@ -30,7 +30,7 @@
   --header 'A2A-Version: 1.0' \
   --data '{"jsonrpc":"2.0","id":1,"method":"SendMessage","params":{"message":{"messageId":"1f0c3a8e-5b52-4e5c-9a57-3f3c0e1d2b41","role":"ROLE_USER","parts":[{"text":"Find weather agents on JSONRPC that pass A2A v1.0 validation and are reachable"}]}}}' \
   -- 'https://a2acards.com/a2a/v1'</code></pre>
-<p class="text-sm leading-relaxed text-[#4F5866]">The reply's <code>result.message</code> has two parts: a short <code>text</code> summary, and a <code>data</code> part with <code>mediaType</code> <code>application/json</code> that holds the results. Each result has the card's <code>slug</code>, <code>name</code>, <code>bindings</code>, <code>v1Valid</code>, <code>reachable</code>, its discovery <code>cardUrl</code> and its directory <code>pageUrl</code>. When there are more results, <code>nextOffset</code> says where the next page starts.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">The reply's <code>result.message</code> has two parts: a short <code>text</code> summary, and a <code>data</code> part with <code>mediaType</code> <code>application/json</code> that holds the results. Each result has the card's <code>slug</code>, <code>name</code>, <code>bindings</code>, <code>v1Valid</code>, <code>reachable</code> (<code>null</code> when the discovery URL was not checked), <code>discovery</code> (<code>reachable</code>, <code>unreachable</code> or <code>not_checked</code>), its discovery <code>cardUrl</code> and its directory <code>pageUrl</code>. When there are more results, <code>nextOffset</code> says where the next page starts.</p>
 </section>
 
 <section class="space-y-3" aria-labelledby="data">
@@ -87,7 +87,7 @@ response = requests.post(
 )
 reply = response.json()["message"]
 print(reply["parts"][0]["text"])</code></pre>
-<p class="text-sm leading-relaxed text-[#4F5866]">Errors use <code>application/problem+json</code> with the HTTP status from the A2A error mapping, for example 404 for an unknown task. To call the agent from an A2A SDK, resolve its card first, as in the <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-card-resolver/">A2ACardResolver guide</a>.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">HTTP+JSON errors use the A2A error envelope, <code>{"error": {"code", "status", "message", "details"}}</code>, with the HTTP status from the A2A error mapping and a <code>google.rpc.ErrorInfo</code> detail whose <code>reason</code> names the A2A error, for example 404 with <code>TASK_NOT_FOUND</code> for an unknown task. JSON-RPC errors carry the same detail in <code>error.data</code>. To call the agent from an A2A SDK, resolve its card first, as in the <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-card-resolver/">A2ACardResolver guide</a>.</p>
 </section>
 
 <section class="space-y-3" aria-labelledby="limits">

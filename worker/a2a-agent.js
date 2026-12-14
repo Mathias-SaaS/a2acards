@@ -22,46 +22,67 @@ const STOP_WORDS = new Set(
   "a an and any are can card cards category do does find for from get give has have i in is it list look me of on or pass passes please search show skill skills some support supports supporting that the to validation which with agent agents a2a".split(" "),
 );
 
-/** An A2A protocol error. `code` is the JSON-RPC code, `status` the HTTP status. */
+/**
+ * An A2A protocol error. `code` is the JSON-RPC code, `status` the HTTP status
+ * and `grpcStatus` the canonical status name. Errors the A2A spec defines carry
+ * a `reason` for their google.rpc.ErrorInfo detail; `metadata` adds context
+ * such as the task id.
+ */
 export class A2AError extends Error {
-  constructor(kind, message) {
+  constructor(kind, message, metadata = undefined) {
     super(message);
     this.kind = kind;
     const spec = ERRORS[kind];
     this.code = spec.code;
     this.status = spec.status;
-    this.type = spec.type;
-    this.title = spec.title;
+    this.grpcStatus = spec.grpcStatus;
+    this.reason = spec.reason;
+    this.metadata = metadata;
+  }
+
+  /** The google.rpc.ErrorInfo details for this error, or [] for plain JSON-RPC errors. */
+  details() {
+    if (!this.reason) return [];
+    const metadata = {};
+    for (const [key, value] of Object.entries(this.metadata || {})) {
+      if (value !== undefined && value !== null) metadata[key] = String(value);
+    }
+    metadata.timestamp = new Date().toISOString();
+    return [{ "@type": ERROR_INFO_TYPE, reason: this.reason, domain: A2A_ERROR_DOMAIN, metadata }];
   }
 }
 
+export const ERROR_INFO_TYPE = "type.googleapis.com/google.rpc.ErrorInfo";
+export const A2A_ERROR_DOMAIN = "a2a-protocol.org";
+
+// HTTP and gRPC status names follow the A2A 1.0 error mapping (section 5.4).
 export const ERRORS = {
-  parse: { code: -32700, status: 400, type: "parse-error", title: "Parse error" },
-  invalidRequest: { code: -32600, status: 400, type: "invalid-request", title: "Invalid request" },
-  methodNotFound: { code: -32601, status: 404, type: "method-not-found", title: "Method not found" },
-  invalidParams: { code: -32602, status: 400, type: "invalid-params", title: "Invalid parameters" },
-  internal: { code: -32603, status: 500, type: "internal-error", title: "Internal error" },
-  taskNotFound: { code: -32001, status: 404, type: "task-not-found", title: "Task not found" },
+  parse: { code: -32700, status: 400, grpcStatus: "INVALID_ARGUMENT" },
+  invalidRequest: { code: -32600, status: 400, grpcStatus: "INVALID_ARGUMENT" },
+  methodNotFound: { code: -32601, status: 404, grpcStatus: "NOT_FOUND" },
+  invalidParams: { code: -32602, status: 400, grpcStatus: "INVALID_ARGUMENT" },
+  internal: { code: -32603, status: 500, grpcStatus: "INTERNAL" },
+  taskNotFound: { code: -32001, status: 404, grpcStatus: "NOT_FOUND", reason: "TASK_NOT_FOUND" },
   pushNotSupported: {
     code: -32003,
     status: 400,
-    type: "push-notification-not-supported",
-    title: "Push notifications not supported",
+    grpcStatus: "FAILED_PRECONDITION",
+    reason: "PUSH_NOTIFICATION_NOT_SUPPORTED",
   },
-  unsupportedOperation: { code: -32004, status: 400, type: "unsupported-operation", title: "Unsupported operation" },
+  unsupportedOperation: { code: -32004, status: 400, grpcStatus: "FAILED_PRECONDITION", reason: "UNSUPPORTED_OPERATION" },
   contentTypeNotSupported: {
     code: -32005,
     status: 400,
-    type: "content-type-not-supported",
-    title: "Content type not supported",
+    grpcStatus: "INVALID_ARGUMENT",
+    reason: "CONTENT_TYPE_NOT_SUPPORTED",
   },
   extendedCardNotConfigured: {
     code: -32007,
     status: 400,
-    type: "extended-agent-card-not-configured",
-    title: "Extended Agent Card not configured",
+    grpcStatus: "FAILED_PRECONDITION",
+    reason: "EXTENDED_AGENT_CARD_NOT_CONFIGURED",
   },
-  versionNotSupported: { code: -32009, status: 400, type: "version-not-supported", title: "Protocol version not supported" },
+  versionNotSupported: { code: -32009, status: 400, grpcStatus: "FAILED_PRECONDITION", reason: "VERSION_NOT_SUPPORTED" },
 };
 
 function isRecord(value) {
@@ -81,6 +102,7 @@ export function checkVersion(raw) {
     throw new A2AError(
       "versionNotSupported",
       `A2A version ${value.slice(0, 20)} is not supported. This agent implements A2A ${SUPPORTED_VERSION}.`,
+      { requestedVersion: value.slice(0, 20), supportedVersions: SUPPORTED_VERSION },
     );
   }
 }
@@ -118,7 +140,9 @@ export function readSendMessageRequest(params) {
     throw new A2AError("invalidParams", "`message.parts` must contain at least one part.");
   }
   if (typeof message.taskId === "string" && message.taskId !== "") {
-    throw new A2AError("taskNotFound", "This agent keeps no tasks, so it can't continue task " + message.taskId.slice(0, 80) + ".");
+    throw new A2AError("taskNotFound", "This agent keeps no tasks, so it can't continue task " + message.taskId.slice(0, 80) + ".", {
+      taskId: message.taskId.slice(0, 200),
+    });
   }
   if (message.contextId !== undefined && typeof message.contextId !== "string") {
     throw new A2AError("invalidParams", "`message.contextId` must be a string.");
@@ -335,9 +359,23 @@ function matchBinding(value) {
   return binding;
 }
 
-function isReachable(entry) {
-  return !entry.health || entry.health.status === "online";
+/**
+ * The result of the last discovery check, from `trust.discovery.status`:
+ * "reachable", "unreachable" or "not_checked". Curated listings carry a
+ * synthetic `health` record but were never crawled, so health is not used.
+ */
+function discoveryStatus(entry) {
+  const status = entry.trust?.discovery?.status;
+  return status === "reachable" || status === "unreachable" ? status : "not_checked";
 }
+
+/** true or false from a discovery check, null when the card was not checked. */
+function reachableFlag(entry) {
+  const status = discoveryStatus(entry);
+  return status === "not_checked" ? null : status === "reachable";
+}
+
+const DISCOVERY_RANK = { reachable: 2, not_checked: 1, unreachable: 0 };
 
 function cardPageUrl(slug) {
   return `${SITE_ORIGIN}/cards/${encodeURIComponent(slug)}/`;
@@ -376,7 +414,8 @@ function summarize(entry) {
     tags: entry.tags || [],
     specVersion: entry.specVersion,
     v1Valid: Boolean(entry.v1Valid),
-    reachable: isReachable(entry),
+    reachable: reachableFlag(entry),
+    discovery: discoveryStatus(entry),
     streaming: Boolean(entry.streaming),
     cardUrl: entry.cardUrl,
     pageUrl: cardPageUrl(entry.slug),
@@ -393,7 +432,7 @@ export function searchCards(summary, args) {
     if (args.category && entry.category !== args.category) continue;
     if (args.binding && !(entry.bindings || []).includes(args.binding)) continue;
     if (args.v1Valid !== undefined && Boolean(entry.v1Valid) !== args.v1Valid) continue;
-    if (args.reachable !== undefined && isReachable(entry) !== args.reachable) continue;
+    if (args.reachable !== undefined && discoveryStatus(entry) !== (args.reachable ? "reachable" : "unreachable")) continue;
     if (args.streaming !== undefined && Boolean(entry.streaming) !== args.streaming) continue;
     if (args.tags && !args.tags.every((tag) => (entry.tags || []).some((own) => own.toLowerCase() === tag))) continue;
     const score = scoreEntry(entry, args.terms);
@@ -403,7 +442,7 @@ export function searchCards(summary, args) {
     (a, b) =>
       b.score - a.score ||
       Number(Boolean(b.entry.v1Valid)) - Number(Boolean(a.entry.v1Valid)) ||
-      Number(isReachable(b.entry)) - Number(isReachable(a.entry)) ||
+      DISCOVERY_RANK[discoveryStatus(b.entry)] - DISCOVERY_RANK[discoveryStatus(a.entry)] ||
       String(a.entry.name).localeCompare(String(b.entry.name)),
   );
   const page = matches.slice(offset, offset + limit).map(({ entry }) => summarize(entry));
@@ -459,7 +498,8 @@ function describeCard(entry) {
     v1Valid: Boolean(entry.v1Valid),
     errorCount: entry.errorCount ?? 0,
     warningCount: entry.warningCount ?? 0,
-    reachable: isReachable(entry),
+    reachable: reachableFlag(entry),
+    discovery: discoveryStatus(entry),
     ...(entry.health ? { health: entry.health } : {}),
     ...(entry.trust ? { trust: entry.trust } : {}),
     card: entry.card,
@@ -490,7 +530,10 @@ function statsResult(summary) {
     skill: "registry-stats",
     generatedAt: summary.generatedAt,
     total: stats.total ?? (summary.entries || []).length,
-    reachable: stats.online,
+    reachable: stats.discovery?.reachable,
+    unreachable: stats.discovery?.unreachable,
+    discoveryChecked: stats.discovery?.sampleSize,
+    ...(stats.discovery?.lastCheckedAt ? { discoveryCheckedAt: stats.discovery.lastCheckedAt } : {}),
     v1Valid: stats.v1Compliant,
     legacyV03: stats.legacyV03,
     streaming: stats.streamingCount,
@@ -506,6 +549,12 @@ function plural(count, word) {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
+function discoveryLabel(status) {
+  if (status === "reachable") return "reachable at the last check";
+  if (status === "unreachable") return "unreachable at the last check";
+  return "reachability not checked";
+}
+
 /** A short plain-text summary of a skill result, for clients that read text only. */
 export function resultText(result) {
   switch (result.skill) {
@@ -515,7 +564,7 @@ export function resultText(result) {
         .map((item, index) => {
           const flags = [
             item.v1Valid ? "A2A v1.0 valid" : `schema ${item.specVersion || "not v1.0"}`,
-            item.reachable ? "reachable" : "unreachable",
+            discoveryLabel(item.discovery),
             item.bindings.length ? item.bindings.join(", ") : null,
           ].filter(Boolean).join("; ");
           return `${result.offset + index + 1}. ${item.name} (${item.slug}): ${flags}. ${item.pageUrl}`;
@@ -528,7 +577,7 @@ export function resultText(result) {
       if (!result.found) return result.message;
       return `${result.card?.name || result.slug} (${result.slug}): ${
         result.v1Valid ? "passes A2A v1.0 validation" : `does not pass A2A v1.0 validation (${plural(result.errorCount, "error")})`
-      }, discovery URL ${result.reachable ? "reachable" : "unreachable"} at the last check. Card: ${result.cardUrl}. Page: ${result.pageUrl}`;
+      }, discovery URL ${discoveryLabel(result.discovery)}. Card: ${result.cardUrl}. Page: ${result.pageUrl}`;
     case "validate-agent-card": {
       const head = result.valid
         ? `The Agent Card passes A2A v1.0 validation with ${plural(result.warnings.length, "warning")}.`
@@ -537,7 +586,7 @@ export function resultText(result) {
       return [head, ...lines].join("\n");
     }
     case "registry-stats":
-      return `The a2acards.com directory lists ${plural(result.total, "Agent Card")}: ${result.v1Valid ?? 0} pass A2A v1.0 validation and ${result.reachable ?? 0} were reachable at the last check. ${result.statsUrl}`;
+      return `The a2acards.com directory lists ${plural(result.total, "Agent Card")}: ${result.v1Valid ?? 0} pass A2A v1.0 validation and ${result.reachable ?? 0} of ${result.discoveryChecked ?? 0} checked discovery URLs were reachable at the last check. ${result.statsUrl}`;
     default:
       return "";
   }

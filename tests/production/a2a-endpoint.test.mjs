@@ -53,9 +53,17 @@ test("the built site serves a callable A2A v1.0 agent", { timeout: 120_000 }, as
   const totals = (await stats.json()).result.message.parts.find((part) => part.data).data;
   const summary = await (await fetch(new URL("/registry/summary.json", origin))).json();
   assert.equal(totals.total, summary.total);
+  assert.equal(totals.reachable, summary.stats.discovery.reachable);
 
   const missingTask = await fetch(`${local(byBinding["HTTP+JSON"].url)}/tasks/unknown`, { headers: { "A2A-Version": "1.0" } });
   assert.equal(missingTask.status, 404);
+  const { error } = await missingTask.json();
+  assert.equal(error.code, 404);
+  assert.equal(error.status, "NOT_FOUND");
+  const info = error.details.find((detail) => detail["@type"] === "type.googleapis.com/google.rpc.ErrorInfo");
+  assert.equal(info.reason, "TASK_NOT_FOUND");
+  assert.equal(info.domain, "a2a-protocol.org");
+  assert.equal(info.metadata.taskId, "unknown");
 
   // Static pages are still served by the assets, not the Worker script.
   const guide = await fetch(new URL("/guides/call-the-a2acards-agent/", origin));
