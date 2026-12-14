@@ -6,6 +6,9 @@ import { safeHttpUrl } from "../src/lib/listing-trust.js";
 import { CATEGORY_SLUGS, escapeHtml as esc } from "./render-home.mjs";
 import { cardFacts, cardJsonLd, cardMeta, cardSummarySentences } from "./card-seo.mjs";
 import { INDEXNOW_KEY, SITE_ORIGIN, writeSeoIndex } from "./seo-index.mjs";
+import { SITE_FOOTER_LINKS, SITE_NAV } from "../src/lib/site-nav.js";
+import { GOOGLE_FONTS_URL } from "../src/lib/site-fonts.js";
+import { renderHome } from "./render-home.mjs";
 import { renderStatsContent } from "./stats-report.mjs";
 import {
   renderCardMarkdown,
@@ -36,9 +39,14 @@ const guideCatalog = JSON.parse(fs.readFileSync(path.join(guidesDir, "guides.jso
 const guides = guideCatalog.guides;
 const guideSections = guideCatalog.sections;
 
+/** The local Vite stylesheet in the built entry HTML (not the web-font link). */
 function findCssHref(indexHtml) {
-  const match = indexHtml.match(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/);
-  return match ? match[1] : "";
+  for (const [tag] of indexHtml.matchAll(/<link\b[^>]*>/g)) {
+    if (!/\brel="stylesheet"/.test(tag)) continue;
+    const href = tag.match(/\bhref="(\/assets\/[^"]+\.css)"/);
+    if (href) return href[1];
+  }
+  return "";
 }
 
 function bindingChipHtml(binding) {
@@ -49,64 +57,36 @@ function bindingChipHtml(binding) {
   return `<span title="${esc(binding)}" class="inline-block max-w-[240px] truncate rounded border px-1.5 py-0.5 font-mono text-[11px] font-medium leading-4 ${cls}">${esc(binding)}</span>`;
 }
 
+const FONT_LINKS = `<link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="${esc(GOOGLE_FONTS_URL)}" />`;
+
 function renderSharedHeader(totalCards, activePath) {
-  const isHome = activePath === "home";
-  const nav = [
-    { href: "/directory/", label: isHome ? "Directory" : `Directory (${totalCards})`, key: "directory" },
-    { href: "/guides/", label: "Learn A2A", key: "guide" },
-    { href: "/news/", label: "News", key: "news" },
-    { href: "/validator/", label: "Validator", key: "validator" },
-    { href: "/stats/", label: "Stats", key: "stats" },
-    { href: "/submit/", label: "Submit", key: "submit" },
-  ];
-  return `<header class="sticky top-0 z-30 border-b border-[#E2E6EC] bg-white/95 backdrop-blur-sm">
-    <div class="mx-auto flex ${isHome ? "max-w-7xl" : "max-w-6xl"} flex-wrap items-center justify-between gap-x-3 px-4 sm:flex-nowrap sm:px-6">
-      <a href="/" ${activePath === "home" ? 'aria-current="page"' : ""} class="order-1 flex h-14 shrink-0 items-center gap-2.5">
-        <img src="/favicon.svg" alt="" width="28" height="28" class="h-7 w-7" />
-        <span class="text-[15px] font-semibold text-[#111418]">a2acards</span>
-        <span class="hidden rounded border border-[#E2E6EC] bg-[#F7F8FA] px-1.5 py-0.5 font-mono text-[11px] text-[#4F5866] md:inline-block">A2A v1.0</span>
-      </a>
-      <nav class="order-3 flex w-full flex-wrap items-center gap-1 border-t border-[#EEF0F4] py-2 sm:order-2 sm:w-auto sm:border-t-0 sm:py-0" aria-label="Primary">
-          ${nav
-            .map((item) => {
-              const active = activePath === item.key;
-              return `<a href="${item.href}" ${active ? 'aria-current="page"' : ""} class="inline-flex h-8 items-center rounded-md px-2.5 text-[13px] font-medium ${
-                active
-                  ? "bg-[#111418] text-white"
-                  : "text-[#4F5866] hover:bg-[#F1F3F6] hover:text-[#111418]"
-              }">${esc(item.label)}</a>`;
-            })
-            .join("")}
-      </nav>
-      <div class="order-2 flex shrink-0 items-center gap-2 sm:order-3">
-        <a href="/registry/index.json" class="hidden md:inline-flex h-8 items-center rounded-md border border-[#E2E6EC] bg-white px-2.5 font-mono text-[12px] text-[#4F5866] hover:border-[#98A2B3] hover:text-[#111418]">index.json</a>
-        <a href="https://github.com/stliu/a2acards" target="_blank" rel="noreferrer" class="inline-flex h-8 items-center rounded-md border border-[#E2E6EC] bg-white px-2.5 text-[12px] font-medium text-[#111418] hover:border-[#98A2B3]">GitHub</a>
+  const nav = SITE_NAV.map((item) => {
+    const active = activePath === item.key || (item.key === "directory" && activePath === "category");
+    const count = item.key === "directory" && activePath !== "home"
+      ? ` <span class="site-nav-count">${esc(totalCards)}</span>`
+      : "";
+    return `<a href="${item.href}"${active ? ' aria-current="page"' : ""}>${esc(item.label)}${count}</a>`;
+  }).join("");
+  return `<header class="site-header">
+    <div class="site-header-inner">
+      <a href="/" class="site-logo"${activePath === "home" ? ' aria-current="page"' : ""}>a2acards<span>_</span></a>
+      <nav class="site-nav" aria-label="Primary">${nav}</nav>
+      <div class="site-actions">
+        <a href="/registry/index.json" class="site-chip">index.json</a>
+        <a href="https://github.com/stliu/a2acards" target="_blank" rel="noreferrer" class="site-chip">github</a>
       </div>
     </div>
   </header>`;
 }
 
-function renderSharedFooter(activePath) {
-  const isHome = activePath === "home";
-  return `<footer class="${isHome ? "" : "mt-12 "}border-t border-[#E2E6EC] bg-white">
-    <div class="mx-auto flex ${isHome ? "max-w-7xl" : "max-w-6xl"} flex-col items-start justify-between gap-3 px-4 py-5 text-[12px] text-[#6B7482] sm:flex-row sm:items-center sm:px-6">
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <a href="/" class="font-medium text-[#111418]">a2acards.com</a>
-        <a href="https://apps.a2acards.com/" class="hover:text-[#0A7C59] hover:underline">A2A App Studio</a>
-        <a href="/.well-known/agent-card.json" class="font-mono hover:text-[#0A7C59] hover:underline">/.well-known/agent-card.json</a>
-        <a href="/registry/index.json" class="font-mono hover:text-[#0A7C59] hover:underline">/registry/index.json</a>
-        <a href="/llms.txt" class="hover:text-[#0A7C59] hover:underline">Agent guide</a>
-        <a href="/sitemap.xml" class="font-mono hover:text-[#0A7C59] hover:underline">/sitemap.xml</a>
-      </div>
-      <div class="flex items-center gap-4">
-        <a href="/guides/" class="hover:text-[#111418] hover:underline">Learn A2A</a>
-        <a href="/news/" class="hover:text-[#111418] hover:underline">News</a>
-        <a href="/stats/" class="hover:text-[#111418] hover:underline">Ecosystem Stats</a>
-        <a href="/validator/" class="hover:text-[#111418] hover:underline">Validator</a>
-        <a href="https://a2a-protocol.org/latest/specification/" target="_blank" rel="noreferrer" class="hover:text-[#111418] hover:underline">A2A v1.0 Spec</a>
-        <a href="https://github.com/stliu/a2acards" target="_blank" rel="noreferrer" class="hover:text-[#111418] hover:underline">GitHub</a>
-      </div>
-    </div>
+function renderSharedFooter() {
+  const links = SITE_FOOTER_LINKS.map(
+    (link) => `<a href="${link.href}"${link.external ? ' target="_blank" rel="noreferrer"' : ""}>${esc(link.label)}</a>`
+  ).join("");
+  return `<footer class="site-footer">
+    <div class="site-footer-inner"><a href="/" class="site-footer-name">a2acards.com</a>${links}</div>
   </footer>`;
 }
 
@@ -141,11 +121,12 @@ function renderStaticShell({ title, description, canonicalUrl, cssHref, jsonLd, 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${esc(title)}" />
     <meta name="twitter:description" content="${esc(description)}" />
+    ${FONT_LINKS}
     ${cssHref ? `<link rel="stylesheet" href="${esc(cssHref)}" />` : ""}
     ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>` : ""}
     ${headHtml}
   </head>
-  <body class="bg-[#F7F8FA] text-[#111418] antialiased">
+  <body class="antialiased">
     ${bodyHtml}
   </body>
 </html>\n`;
@@ -973,7 +954,10 @@ function main() {
 
   const homeDescription =
     "A2A Cards is an open directory of public Agent2Agent (A2A) Agent Cards with a v1.0 validator, registry JSON, and a submission contract for your agent.";
-  const homeHtml = fs.readFileSync(path.join(generatedDir, "home.html"), "utf8");
+  // News: one Markdown file per article in src/content/news/ (see its README.md).
+  const articles = loadArticles();
+  const homeTemplate = fs.readFileSync(path.join(rootDir, "src", "content", "home.html"), "utf8");
+  const homeHtml = renderHome(homeTemplate, { ...summaryIndex, articles, guides });
   const bingVerification = baseIndexHtml.match(/<meta name="msvalidate\.01"[^>]+>/)?.[0] ?? "";
   fs.writeFileSync(
     indexPath,
@@ -995,7 +979,7 @@ function main() {
     <link rel="alternate" type="text/plain" href="/llms.txt" title="Agent guide" />
     <link rel="alternate" type="application/json" href="/submit/agent.json" title="Agent Card submission contract" />
     <script type="module">${homeRedirectScript(fullIndex.entries.map((entry) => entry.slug))}</script>`,
-      bodyHtml: renderPageLayout(fullIndex.total, "home", `<main class="w-full flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">${homeHtml}</main>`),
+      bodyHtml: renderPageLayout(fullIndex.total, "home", `<main class="w-full flex-1">${homeHtml}</main>`),
     }),
     "utf8"
   );
@@ -1031,8 +1015,6 @@ function main() {
     fs.writeFileSync(path.join(distDir, "guides", `${guide.slug}.md`), markdown, "utf8");
   });
 
-  // News: one Markdown file per article in src/content/news/ (see its README.md).
-  const articles = loadArticles();
   const newsFeedLink = '<link rel="alternate" type="application/rss+xml" href="/news/feed.xml" title="A2A and agent news" />';
   writePage("news", renderStaticShell({
     title: "A2A and Agent News | a2acards.com",
