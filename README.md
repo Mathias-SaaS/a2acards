@@ -2,7 +2,7 @@
 
 A daily-crawled directory and browser-based validator for Agent2Agent (A2A) Agent Cards. Browse agents by category, protocol binding, and capabilities, or validate an A2A v1.0 card and get migration hints for v0.3. See the [A2A specification](https://a2a-protocol.org/latest/specification/).
 
-[Browse the directory](https://a2acards.com/directory/) · [Validate a card](https://a2acards.com/validator/) · [View crawl stats](https://a2acards.com/stats/) · [Request a listing](https://a2acards.com/submit/)
+[Browse the directory](https://a2acards.com/directory/) · [Validate a card](https://a2acards.com/validator/) · [View crawl stats](https://a2acards.com/stats/) · [Read the monthly reports](https://a2acards.com/reports/) · [Request a listing](https://a2acards.com/submit/)
 
 ## Submit an Agent Card
 
@@ -56,6 +56,8 @@ For a crawled listing, update the hosted JSON and the next successful crawl can 
 
 The registry JSON includes a `trust` object with the listing source, last recorded discovery check, A2A v1.0 schema result, declared endpoint hosts, ownership verification status, and listing report URL. Discovery and schema checks cover the listing document. Endpoint ownership is currently unverified, and the legacy `status` and `signed` fields describe card metadata only.
 
+Crawled listings also have an `uptime` object: on how many of the last 30 UTC days the daily crawl fetched the Agent Card (`reachable` of `checks`), and `percent` once there are at least 7 checked days (`null` before that). The full entry adds `days`, one character per day, oldest first: `1` fetched, `0` fetch failed, `.` not checked. This measures the discovery URL only, not the agent's endpoints. The crawl keeps the history in [`registry/crawled/uptime.json`](registry/crawled/uptime.json), one fixed-length row per listing, and drops rows for listings it prunes. Curated listings are not crawled and have no uptime.
+
 Each listing has a detail page at `/cards/<slug>/` and a badge at `/badges/<slug>.svg`. To add a badge to your own README, use your listing's slug in both URLs. The badge shows what the latest crawl found: `Unreachable` if the discovery URL did not respond, `MCP only` for an MCP-only listing, and otherwise the card's A2A schema state (`v1.0 Valid`, `Partial v1.0`, or `v0.3 Legacy`). Each card page has Markdown and HTML snippets with the slug filled in.
 
 ```markdown
@@ -71,6 +73,10 @@ The agent is a small Cloudflare Worker script in [`worker/`](worker/). Workers S
 ## News
 
 Dated articles on A2A and the agent ecosystem are published at [`/news/`](https://a2acards.com/news/), with an [RSS feed](https://a2acards.com/news/feed.xml), a [JSON index](https://a2acards.com/news/index.json) and a Markdown copy of each article at `/news/<slug>.md`. To add one, create `src/content/news/YYYY-MM-DD-short-slug.md` following [the format and editorial rules](src/content/news/README.md), then run `npm run validate:news`.
+
+## Ecosystem reports
+
+Monthly reports on public A2A Agent Cards are published at [`/reports/`](https://a2acards.com/reports/), each with its data as JSON (`/reports/<YYYY-MM>.json`) and a Markdown copy. They are generated from the daily crawl snapshots in git history with `npm run report:ecosystem -- --month YYYY-MM`. See [how reports are made](src/content/reports/README.md).
 
 ## Local development
 

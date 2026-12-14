@@ -16,6 +16,7 @@ import { extractInterfaces } from "../lib/a2a-schema";
 import type { RegistryEntry, RegistrySummaryItem } from "../lib/a2a-schema";
 import { buildConnectSnippets, connectNotice } from "../lib/connect-snippets.js";
 import { buildListingTrust, safeHttpUrl } from "../lib/listing-trust.js";
+import { formatUptimePercent } from "../lib/uptime.js";
 import { bindingBadgeClass } from "../lib/ui-helpers";
 
 interface CardInspectorProps {
@@ -88,6 +89,8 @@ export function CardInspector({ summary, onClose, onOpenInValidator }: CardInspe
     : card ? extractInterfaces(card as unknown as Record<string, unknown>) : [];
   const trust = entry ? entry.trust ?? buildListingTrust({ ...entry, v1Valid }) : summary.trust;
   const discoveryCheckedAt = trust?.discovery.checkedAt;
+  const uptime = entry ? entry.uptime : summary.uptime;
+  const isCrawled = (entry?.source ?? summary.source) === "crawled";
   const repoUrl = safeHttpUrl(entry ? entry.repoUrl : summary.repoUrl);
   const formattedCardJson = card ? JSON.stringify(card, null, 2) : "";
   const slugPath = encodeURIComponent(summary.slug);
@@ -356,6 +359,22 @@ export function CardInspector({ summary, onClose, onOpenInValidator }: CardInspe
                           )}
                         </dd>
                       </div>
+                      {isCrawled && (
+                        <div className="col-span-2">
+                          <dt>Uptime, last 30 days</dt>
+                          <dd className="font-medium text-[#111418]">
+                            {!uptime
+                              ? "Not tracked yet"
+                              : uptime.percent === null
+                                ? `Not enough data yet (${uptime.checks} daily ${uptime.checks === 1 ? "check" : "checks"})`
+                                : `${formatUptimePercent(uptime.percent)} (fetched on ${uptime.reachable} of ${uptime.checks} daily checks)`}
+                            {" · "}
+                            <a href={`/cards/${slugPath}/#uptime`} className="text-[#0A7C59] hover:underline">
+                              Day by day
+                            </a>
+                          </dd>
+                        </div>
+                      )}
                       <div>
                         <dt>A2A v1.0 schema</dt>
                         <dd className="font-medium text-[#111418]">{schemaLabels[trust.a2aSchema]}</dd>

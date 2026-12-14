@@ -1,3 +1,4 @@
+import type { UptimeSummary } from "./uptime";
 export {
   CORE_PROTOCOL_BINDINGS,
   REGISTRY_CATEGORIES,
@@ -114,6 +115,8 @@ export interface RegistryEntry {
   warningCount?: number;
   health?: AgentHealth;
   trust?: ListingTrust;
+  /** Crawled listings only: Agent Card reachability over the last 30 crawl days. */
+  uptime?: UptimeSummary;
   card: AgentCard;
 }
 
@@ -144,6 +147,7 @@ export interface RegistrySummaryItem {
   warningCount: number;
   health?: AgentHealth;
   trust?: ListingTrust;
+  uptime?: Pick<UptimeSummary, "percent" | "checks" | "reachable" | "windowDays" | "endDate">;
 }
 
 export interface RegistryStats {

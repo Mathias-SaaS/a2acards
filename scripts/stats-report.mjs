@@ -210,6 +210,7 @@ export function renderStatsContent({ stats, entries }) {
       <p class="flex flex-wrap gap-x-5 gap-y-2 text-[13px]">
         <a href="/registry/summary.json" class="font-medium text-[#0A7C59] hover:underline">Registry summary JSON</a>
         <a href="/registry/index.json" class="font-medium text-[#0A7C59] hover:underline">Full registry JSON with recorded checks</a>
+        <a href="/reports/" class="font-medium text-[#0A7C59] hover:underline">Monthly ecosystem reports</a>
       </p>
     </section>
 

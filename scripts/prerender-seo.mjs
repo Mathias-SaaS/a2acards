@@ -6,6 +6,7 @@ import { buildConnectSnippets, connectNotice } from "../src/lib/connect-snippets
 import { safeHttpUrl } from "../src/lib/listing-trust.js";
 import { CATEGORY_SLUGS, escapeHtml as esc } from "./render-home.mjs";
 import { cardFacts, cardJsonLd, cardMeta, cardSummarySentences } from "./card-seo.mjs";
+import { renderUptimeSection } from "./uptime-html.mjs";
 import { INDEXNOW_KEY, SITE_ORIGIN, writeSeoIndex } from "./seo-index.mjs";
 import { SITE_FOOTER_LINKS, SITE_NAV } from "../src/lib/site-nav.js";
 import { GOOGLE_FONTS_URL } from "../src/lib/site-fonts.js";
@@ -29,6 +30,17 @@ import {
   renderNewsJson,
   renderRssFeed,
 } from "./news.mjs";
+import { loadReports } from "./ecosystem-report.mjs";
+import {
+  renderLlmsReportsSection,
+  renderReportContent,
+  renderReportMarkdown,
+  renderReportsIndexContent,
+  reportJsonLd,
+  reportPath,
+  reportSummary,
+  reportTitle,
+} from "./report-render.mjs";
 
 const rootDir = path.resolve(import.meta.dirname, "..");
 const distDir = path.join(rootDir, "dist");
@@ -551,6 +563,7 @@ function renderCardPage(entry, related, totalCards, cssHref) {
         </div>
 
         <aside class="space-y-6 lg:col-span-4">
+          ${renderUptimeSection(entry)}
           ${validation ? `<section class="rounded-lg border border-[#E2E6EC] bg-white p-5 space-y-3">
             <h2 class="text-[14px] font-semibold text-[#111418]">A2A v1.0 Schema</h2>
             <div class="text-[13px] text-[#4F5866]">
@@ -1120,6 +1133,53 @@ function main() {
   fs.writeFileSync(path.join(distDir, "news", "feed.xml"), renderRssFeed(SITE_ORIGIN, articles), "utf8");
   fs.writeFileSync(path.join(distDir, "news", "index.json"), JSON.stringify(renderNewsJson(SITE_ORIGIN, articles), null, 2) + "\n", "utf8");
 
+  // Monthly ecosystem reports: one JSON file per report in src/content/reports/
+  // (made by `npm run report:ecosystem`, see its README.md).
+  const reports = loadReports();
+  const knownSlugs = new Set(fullIndex.entries.map((entry) => entry.slug));
+  writePage("reports", renderStaticShell({
+    title: "A2A Ecosystem Reports | a2acards.com",
+    description: "Monthly reports on public A2A Agent Cards: counts, v1.0 pass rates, common validator errors and declared bindings, built from daily crawls.",
+    canonicalUrl: `${SITE_ORIGIN}/reports/`,
+    cssHref,
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: "A2A ecosystem reports",
+      url: `${SITE_ORIGIN}/reports/`,
+      hasPart: reports.map((report) => ({
+        "@type": "Report",
+        headline: reportTitle(report),
+        datePublished: report.published,
+        url: `${SITE_ORIGIN}${reportPath(report)}`,
+      })),
+    },
+    bodyHtml: renderPageLayout(fullIndex.total, "stats", `<main class="w-full flex-1 px-4 py-8 sm:px-6">${renderReportsIndexContent(reports)}</main>`),
+  }));
+  sitemapUrls.push(`${SITE_ORIGIN}/reports/`);
+  for (const [index, report] of reports.entries()) {
+    const canonicalUrl = `${SITE_ORIGIN}${reportPath(report)}`;
+    writePage(`reports/${report.id}`, renderStaticShell({
+      title: `${reportTitle(report)} | a2acards.com`,
+      description: reportSummary(report),
+      canonicalUrl,
+      cssHref,
+      jsonLd: reportJsonLd(SITE_ORIGIN, report),
+      headHtml: `<link rel="alternate" type="text/markdown" href="/reports/${report.id}.md" title="Markdown" />
+    <link rel="alternate" type="application/json" href="/reports/${report.id}.json" title="Report data" />
+    <meta property="article:published_time" content="${report.published}" />`,
+      bodyHtml: renderPageLayout(fullIndex.total, "stats", `<main class="w-full flex-1 px-4 py-8 sm:px-6">${renderReportContent(report, {
+        origin: SITE_ORIGIN,
+        knownSlugs,
+        newer: reports[index - 1],
+        older: reports[index + 1],
+      })}</main>`),
+    }));
+    fs.writeFileSync(path.join(distDir, "reports", `${report.id}.md`), renderReportMarkdown(SITE_ORIGIN, report), "utf8");
+    fs.writeFileSync(path.join(distDir, "reports", `${report.id}.json`), JSON.stringify(report, null, 2) + "\n", "utf8");
+    sitemapUrls.push(canonicalUrl);
+  }
+
   fs.writeFileSync(path.join(distDir, "404.html"), renderStaticShell({
     title: "Page not found | a2acards.com",
     description: "Find public Agent Cards in the A2A directory.",
@@ -1222,6 +1282,7 @@ Check the registry and open submissions for the same discovery URL first. To sub
 - [A2A v1.0 Validator](${SITE_ORIGIN}/validator/): Browser schema validator and v0.3 migration diagnostics.
 - [Validation rules](${SITE_ORIGIN}/validator/rules/): What each validator error and warning means and how to fix it. Each issue's rule id maps to /validator/rules/{rule}/.
 - [Ecosystem Stats](${SITE_ORIGIN}/stats/): Observed discovery URL reachability, schema validation, and declared bindings.
+- [Ecosystem reports](${SITE_ORIGIN}/reports/): Monthly reports built from the daily crawls, each with its data as JSON.
 - [Learn A2A](${SITE_ORIGIN}/guides/): Technical guides to the A2A protocol, Agent Cards, transports, security, and SDKs.
 
 ## Learn A2A
@@ -1238,6 +1299,7 @@ ${guideSections
   .join("\n\n")}
 
 ${renderLlmsNewsSection(SITE_ORIGIN, articles)}
+${renderLlmsReportsSection(SITE_ORIGIN, reports)}
 
 ${renderLlmsMarkdownSection(SITE_ORIGIN, guides)}
 ## Categories

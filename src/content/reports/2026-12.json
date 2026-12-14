@@ -1,0 +1,308 @@
+{
+  "schemaVersion": 1,
+  "id": "2026-12",
+  "published": "2026-12-14",
+  "period": {
+    "from": "2026-11-24T19:58:33.110Z",
+    "to": "2026-12-13T21:42:53.982Z",
+    "crawls": 19
+  },
+  "comparison": {
+    "kind": "first-crawl-in-period",
+    "crawledAt": "2026-11-24T19:58:33.110Z",
+    "commit": "f2b24ae696a69c2610392ec6767e5ddaecfc8150"
+  },
+  "source": {
+    "repository": "https://github.com/stliu/a2acards",
+    "path": "registry/crawled/cards.json",
+    "firstCommit": "f2b24ae696a69c2610392ec6767e5ddaecfc8150",
+    "lastCommit": "2b744430ce94227e1197c59ed363624b169c73c3",
+    "command": "npm run report:ecosystem -- --month 2026-12 --until 2026-12-13 --published 2026-12-14"
+  },
+  "start": {
+    "total": 164,
+    "curated": 1,
+    "crawled": 163,
+    "mcpOnly": 0,
+    "checkedBySchema": 164,
+    "v1Pass": 68,
+    "v1PassWithLegacyFields": 40,
+    "specVersions": {
+      "1.0": 28,
+      "mixed": 42,
+      "0.3-legacy": 94,
+      "unknown": 0
+    },
+    "discovery": {
+      "measured": 163,
+      "reachable": 163,
+      "unreachable": 0,
+      "medianLatencyMs": 427,
+      "timedReachable": 163
+    },
+    "declaredBindings": {
+      "JSONRPC": 158,
+      "HTTP+JSON": 9,
+      "MCP": 3,
+      "MCP-streamable-http": 2,
+      "https://estanoir-bots.pages.dev/bindings/email/v1/": 1,
+      "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#streamable-http": 1,
+      "https://swarmnest.ai/openapi.json": 1
+    },
+    "categories": {
+      "Coding & Dev": 83,
+      "Finance & Ops": 31,
+      "Enterprise": 17,
+      "Data & Research": 15,
+      "Travel & Commerce": 14,
+      "Creative & Media": 4
+    },
+    "capabilities": {
+      "streaming": 5,
+      "pushNotifications": 6,
+      "securitySchemes": 20,
+      "signed": 7
+    },
+    "rules": {
+      "legacy-top-level-protocol-version": 133,
+      "legacy-top-level-url": 133,
+      "legacy-preferred-transport": 130,
+      "interfaces-required": 94,
+      "legacy-extended-card-flag": 11,
+      "interface-binding-noncore": 3,
+      "skill-id-duplicate": 2,
+      "interface-url-invalid": 1
+    }
+  },
+  "end": {
+    "total": 334,
+    "curated": 1,
+    "crawled": 333,
+    "mcpOnly": 1,
+    "checkedBySchema": 333,
+    "v1Pass": 173,
+    "v1PassWithLegacyFields": 99,
+    "specVersions": {
+      "1.0": 74,
+      "mixed": 104,
+      "0.3-legacy": 156,
+      "unknown": 0
+    },
+    "discovery": {
+      "measured": 333,
+      "reachable": 315,
+      "unreachable": 18,
+      "medianLatencyMs": 168,
+      "timedReachable": 315
+    },
+    "declaredBindings": {
+      "JSONRPC": 306,
+      "HTTP+JSON": 25,
+      "MCP": 5,
+      "MCP-streamable-http": 2,
+      "ai-only-net/cbor-http": 1,
+      "https://equalminds.win/bindings/heimat-rest/v1": 1,
+      "https://estanoir.org/bindings/email/v1/": 1,
+      "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#streamable-http": 1,
+      "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http": 1,
+      "https://swarmnest.ai/openapi.json": 1,
+      "MCP-Streamable-HTTP": 1,
+      "MCP-STREAMABLE-HTTP": 1,
+      "X402+HTTP": 1
+    },
+    "categories": {
+      "Coding & Dev": 133,
+      "Finance & Ops": 85,
+      "Data & Research": 39,
+      "Enterprise": 33,
+      "Travel & Commerce": 30,
+      "Creative & Media": 14
+    },
+    "capabilities": {
+      "streaming": 19,
+      "pushNotifications": 10,
+      "securitySchemes": 46,
+      "signed": 22
+    },
+    "rules": {
+      "legacy-top-level-protocol-version": 254,
+      "legacy-top-level-url": 254,
+      "legacy-preferred-transport": 225,
+      "interfaces-required": 155,
+      "legacy-extended-card-flag": 25,
+      "interface-binding-noncore": 8,
+      "skill-tags-required": 4,
+      "interface-binding-required": 2,
+      "interface-version-required": 2,
+      "media-type-nonstandard": 2,
+      "skill-id-duplicate": 2,
+      "interface-url-invalid": 1
+    }
+  },
+  "changes": {
+    "added": 172,
+    "addedPassing": 106,
+    "removed": 2,
+    "newlyPassing": [
+      {
+        "slug": "gotsol-app",
+        "name": "GotSOL.app"
+      }
+    ],
+    "stoppedPassing": []
+  },
+  "series": [
+    {
+      "crawledAt": "2026-11-24T19:58:33.110Z",
+      "commit": "f2b24ae696a69c2610392ec6767e5ddaecfc8150",
+      "total": 164,
+      "v1Pass": 68,
+      "reachable": 163,
+      "unreachable": 0
+    },
+    {
+      "crawledAt": "2026-11-25T17:16:54.488Z",
+      "commit": "15e43c8cf30cc3412b23112bafabbc4b241c1314",
+      "total": 169,
+      "v1Pass": 72,
+      "reachable": 167,
+      "unreachable": 1
+    },
+    {
+      "crawledAt": "2026-11-26T16:57:48.225Z",
+      "commit": "7ba65d657a54af6442b147d6e6487343f2036168",
+      "total": 178,
+      "v1Pass": 78,
+      "reachable": 176,
+      "unreachable": 1
+    },
+    {
+      "crawledAt": "2026-11-27T16:43:04.709Z",
+      "commit": "646a73584a42732e5c25a6c3ac1b1e2da35897f1",
+      "total": 184,
+      "v1Pass": 82,
+      "reachable": 181,
+      "unreachable": 2
+    },
+    {
+      "crawledAt": "2026-11-28T15:35:30.141Z",
+      "commit": "d46049a38b040494952dc0f9482830aa44c14284",
+      "total": 188,
+      "v1Pass": 84,
+      "reachable": 186,
+      "unreachable": 1
+    },
+    {
+      "crawledAt": "2026-11-29T15:36:44.037Z",
+      "commit": "8718941ab1352ec00e7ba7a43a630701d28ff5bc",
+      "total": 193,
+      "v1Pass": 88,
+      "reachable": 187,
+      "unreachable": 5
+    },
+    {
+      "crawledAt": "2026-11-30T19:19:00.506Z",
+      "commit": "e33be1e4b374b12a04415cc789334388801dee6c",
+      "total": 199,
+      "v1Pass": 91,
+      "reachable": 196,
+      "unreachable": 2
+    },
+    {
+      "crawledAt": "2026-12-02T02:40:33.712Z",
+      "commit": "2ad7dfae01340a5eb39fc0ac8aee03111fffd686",
+      "total": 207,
+      "v1Pass": 94,
+      "reachable": 204,
+      "unreachable": 2
+    },
+    {
+      "crawledAt": "2026-12-03T07:30:04.644Z",
+      "commit": "4c5b7dcc22a7fbe8b29d0d559f4154983cc4117a",
+      "total": 212,
+      "v1Pass": 99,
+      "reachable": 208,
+      "unreachable": 3
+    },
+    {
+      "crawledAt": "2026-12-04T14:55:11.418Z",
+      "commit": "dd929519b8a8bc546d41ebae47cec725b6718f97",
+      "total": 230,
+      "v1Pass": 111,
+      "reachable": 226,
+      "unreachable": 3
+    },
+    {
+      "crawledAt": "2026-12-05T15:40:47.011Z",
+      "commit": "8b2e0cd37a572002ece7f643676846e2189655e9",
+      "total": 241,
+      "v1Pass": 116,
+      "reachable": 237,
+      "unreachable": 3
+    },
+    {
+      "crawledAt": "2026-12-06T15:42:50.724Z",
+      "commit": "0a07d13a66a2d6189d0af14536b6cce11326e095",
+      "total": 250,
+      "v1Pass": 124,
+      "reachable": 244,
+      "unreachable": 5
+    },
+    {
+      "crawledAt": "2026-12-07T19:41:09.506Z",
+      "commit": "eaa4379edfddeae20641dfbe94af4369402671f3",
+      "total": 264,
+      "v1Pass": 129,
+      "reachable": 259,
+      "unreachable": 4
+    },
+    {
+      "crawledAt": "2026-12-08T18:33:33.276Z",
+      "commit": "9e5519bb01b089922b58a592eb507697b57bc08c",
+      "total": 271,
+      "v1Pass": 133,
+      "reachable": 262,
+      "unreachable": 8
+    },
+    {
+      "crawledAt": "2026-12-09T21:07:33.147Z",
+      "commit": "3d2a6c802042b968268f725b3ed5ee3f3eb48a58",
+      "total": 286,
+      "v1Pass": 136,
+      "reachable": 273,
+      "unreachable": 12
+    },
+    {
+      "crawledAt": "2026-12-10T22:51:25.952Z",
+      "commit": "3ed5006a686896e2207e0fdd86d2d921f1b9387b",
+      "total": 297,
+      "v1Pass": 141,
+      "reachable": 283,
+      "unreachable": 13
+    },
+    {
+      "crawledAt": "2026-12-11T23:36:18.506Z",
+      "commit": "0ce9c53aa38c2746cd1906bfce62e3eca7558d3e",
+      "total": 311,
+      "v1Pass": 153,
+      "reachable": 294,
+      "unreachable": 16
+    },
+    {
+      "crawledAt": "2026-12-12T22:16:29.302Z",
+      "commit": "50d22094b62d27dd8366a16b85bfa9208dce919c",
+      "total": 324,
+      "v1Pass": 165,
+      "reachable": 306,
+      "unreachable": 17
+    },
+    {
+      "crawledAt": "2026-12-13T21:42:53.982Z",
+      "commit": "2b744430ce94227e1197c59ed363624b169c73c3",
+      "total": 334,
+      "v1Pass": 173,
+      "reachable": 315,
+      "unreachable": 18
+    }
+  ]
+}
