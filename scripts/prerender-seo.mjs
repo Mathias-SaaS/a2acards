@@ -15,6 +15,16 @@ import {
   renderLlmsMarkdownSection,
 } from "./agent-access.mjs";
 import { VALIDATOR_RULE_GROUPS, VALIDATOR_RULES, validatorRulePath } from "../src/lib/validator-rules.js";
+import {
+  articleJsonLd,
+  loadArticles,
+  renderArticleContent,
+  renderArticleMarkdown,
+  renderLlmsNewsSection,
+  renderNewsIndexContent,
+  renderNewsJson,
+  renderRssFeed,
+} from "./news.mjs";
 
 const rootDir = path.resolve(import.meta.dirname, "..");
 const distDir = path.join(rootDir, "dist");
@@ -44,6 +54,7 @@ function renderSharedHeader(totalCards, activePath) {
   const nav = [
     { href: "/directory/", label: isHome ? "Directory" : `Directory (${totalCards})`, key: "directory" },
     { href: "/guides/", label: "Learn A2A", key: "guide" },
+    { href: "/news/", label: "News", key: "news" },
     { href: "/validator/", label: "Validator", key: "validator" },
     { href: "/stats/", label: "Stats", key: "stats" },
     { href: "/submit/", label: "Submit", key: "submit" },
@@ -89,6 +100,7 @@ function renderSharedFooter(activePath) {
       </div>
       <div class="flex items-center gap-4">
         <a href="/guides/" class="hover:text-[#111418] hover:underline">Learn A2A</a>
+        <a href="/news/" class="hover:text-[#111418] hover:underline">News</a>
         <a href="/stats/" class="hover:text-[#111418] hover:underline">Ecosystem Stats</a>
         <a href="/validator/" class="hover:text-[#111418] hover:underline">Validator</a>
         <a href="https://a2a-protocol.org/latest/specification/" target="_blank" rel="noreferrer" class="hover:text-[#111418] hover:underline">A2A v1.0 Spec</a>
@@ -1019,6 +1031,52 @@ function main() {
     fs.writeFileSync(path.join(distDir, "guides", `${guide.slug}.md`), markdown, "utf8");
   });
 
+  // News: one Markdown file per article in src/content/news/ (see its README.md).
+  const articles = loadArticles();
+  const newsFeedLink = '<link rel="alternate" type="application/rss+xml" href="/news/feed.xml" title="A2A and agent news" />';
+  writePage("news", renderStaticShell({
+    title: "A2A and Agent News | a2acards.com",
+    description: "Daily notes on the Agent2Agent (A2A) protocol and the AI agent ecosystem, with links to every source.",
+    canonicalUrl: `${SITE_ORIGIN}/news/`,
+    cssHref,
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: "A2A and agent news",
+      url: `${SITE_ORIGIN}/news/`,
+      hasPart: articles.slice(0, 30).map((article) => ({
+        "@type": "NewsArticle",
+        headline: article.title,
+        datePublished: article.date,
+        url: `${SITE_ORIGIN}/news/${article.slug}/`,
+      })),
+    },
+    headHtml: newsFeedLink,
+    bodyHtml: renderPageLayout(fullIndex.total, "news", `<main class="w-full flex-1 px-4 py-8 sm:px-6">${renderNewsIndexContent(articles)}</main>`),
+  }));
+  sitemapUrls.push(`${SITE_ORIGIN}/news/`);
+  for (const [index, article] of articles.entries()) {
+    const canonicalUrl = `${SITE_ORIGIN}/news/${article.slug}/`;
+    writePage(`news/${article.slug}`, renderStaticShell({
+      title: `${article.title} | a2acards.com`,
+      description: article.summary,
+      canonicalUrl,
+      cssHref,
+      jsonLd: articleJsonLd(SITE_ORIGIN, article),
+      headHtml: `${newsFeedLink}
+    <link rel="alternate" type="text/markdown" href="/news/${article.slug}.md" title="Markdown" />
+    <meta property="article:published_time" content="${article.date}" />${article.updated ? `\n    <meta property="article:modified_time" content="${article.updated}" />` : ""}`,
+      bodyHtml: renderPageLayout(fullIndex.total, "news", `<main class="w-full flex-1 px-4 py-8 sm:px-6">${renderArticleContent(article, {
+        newer: articles[index - 1],
+        older: articles[index + 1],
+      })}</main>`),
+    }));
+    fs.writeFileSync(path.join(distDir, "news", `${article.slug}.md`), renderArticleMarkdown(SITE_ORIGIN, article), "utf8");
+    sitemapUrls.push(canonicalUrl);
+  }
+  fs.writeFileSync(path.join(distDir, "news", "feed.xml"), renderRssFeed(SITE_ORIGIN, articles), "utf8");
+  fs.writeFileSync(path.join(distDir, "news", "index.json"), JSON.stringify(renderNewsJson(SITE_ORIGIN, articles), null, 2) + "\n", "utf8");
+
   fs.writeFileSync(path.join(distDir, "404.html"), renderStaticShell({
     title: "Page not found | a2acards.com",
     description: "Find public Agent Cards in the A2A directory.",
@@ -1133,6 +1191,8 @@ ${guideSections
         .join("\n")
   )
   .join("\n\n")}
+
+${renderLlmsNewsSection(SITE_ORIGIN, articles)}
 
 ${renderLlmsMarkdownSection(SITE_ORIGIN, guides)}
 ## Categories

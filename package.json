@@ -6,6 +6,7 @@
   "scripts": {
     "crawl": "node scripts/crawl-cards.mjs",
     "validate:cards": "node scripts/validate-cards.mjs",
+    "validate:news": "node scripts/validate-news.mjs",
     "build:registry": "node scripts/build-registry.mjs",
     "prerender": "node scripts/prerender-seo.mjs",
     "notify:indexnow": "node scripts/notify-indexnow.mjs",
