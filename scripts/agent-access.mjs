@@ -198,29 +198,53 @@ function inlineHtmlToMarkdown(origin, html) {
 /**
  * Convert one of the site's guide HTML files to Markdown. The guides are
  * first-party content written with a small set of tags: headings,
- * paragraphs, lists, links, inline code, and pre/code blocks.
+ * paragraphs, lists, tables, links, inline code, and pre/code blocks.
  */
 export function guideHtmlToMarkdown(origin, html) {
   const blocks = [];
-  const pattern = /<pre\b[^>]*>(?:<code\b([^>]*)>)?([\s\S]*?)(?:<\/code>)?<\/pre>|<(h[1-4]|p|li)\b[^>]*>([\s\S]*?)<\/\3>/g;
-  for (const match of html.matchAll(pattern)) {
-    if (match[2] !== undefined && match[0].startsWith("<pre")) {
-      const lang = /language-([\w-]+)/.exec(match[1] ?? "")?.[1] ?? "";
-      const code = decodeEntities(match[2].replace(/<[^>]+>/g, "")).replace(/\s+$/, "");
+  const pattern = new RegExp(
+    [
+      /<pre\b[^>]*>(?:<code\b(?<lang>[^>]*)>)?(?<code>[\s\S]*?)(?:<\/code>)?<\/pre>/.source,
+      /<table\b[^>]*>(?<table>[\s\S]*?)<\/table>/.source,
+      /<ol\b[^>]*>(?<ol>[\s\S]*?)<\/ol>/.source,
+      /<(?<tag>h[1-4]|p|li)\b[^>]*>(?<text>[\s\S]*?)<\/\k<tag>>/.source,
+    ].join("|"),
+    "g"
+  );
+  for (const { groups } of html.matchAll(pattern)) {
+    if (groups.code !== undefined) {
+      const lang = /language-([\w-]+)/.exec(groups.lang ?? "")?.[1] ?? "";
+      const code = decodeEntities(groups.code.replace(/<[^>]+>/g, "")).replace(/\s+$/, "");
       const fence = code.includes("```") ? "````" : "```";
-      blocks.push(`${fence}${lang}\n${code}\n${fence}`);
-      continue;
+      blocks.push({ kind: "code", md: `${fence}${lang}\n${code}\n${fence}` });
+    } else if (groups.table !== undefined) {
+      const rows = [...groups.table.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)].map(([, row]) =>
+        [...row.matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/g)].map(([, cell]) =>
+          inlineHtmlToMarkdown(origin, cell).replace(/\|/g, "\\|")
+        )
+      );
+      if (rows.length === 0) continue;
+      const width = Math.max(...rows.map((r) => r.length));
+      const line = (cells) => `| ${Array.from({ length: width }, (_, i) => cells[i] ?? "").join(" | ")} |`;
+      blocks.push({
+        kind: "table",
+        md: [line(rows[0]), `|${" --- |".repeat(width)}`, ...rows.slice(1).map(line)].join("\n"),
+      });
+    } else if (groups.ol !== undefined) {
+      const items = [...groups.ol.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map(([, item]) => inlineHtmlToMarkdown(origin, item));
+      blocks.push({ kind: "ol", md: items.map((item, i) => `${i + 1}. ${item}`).join("\n") });
+    } else {
+      const text = inlineHtmlToMarkdown(origin, groups.text);
+      if (!text) continue;
+      const tag = groups.tag;
+      if (tag === "li") blocks.push({ kind: "li", md: `- ${text}` });
+      else if (tag === "p") blocks.push({ kind: "p", md: text });
+      else blocks.push({ kind: "h", md: `${"#".repeat(Number(tag[1]))} ${text}` });
     }
-    const tag = match[3];
-    const text = inlineHtmlToMarkdown(origin, match[4]);
-    if (!text) continue;
-    if (tag === "li") blocks.push(`- ${text}`);
-    else if (tag === "p") blocks.push(text);
-    else blocks.push(`${"#".repeat(Number(tag[1]))} ${text}`);
   }
   // Join list items tightly, everything else with blank lines.
   return `${blocks
-    .map((block, i) => (i > 0 && block.startsWith("- ") && blocks[i - 1].startsWith("- ") ? `\n${block}` : `\n\n${block}`))
+    .map((block, i) => (i > 0 && block.kind === "li" && blocks[i - 1].kind === "li" ? `\n${block.md}` : `\n\n${block.md}`))
     .join("")
     .trim()}\n`;
 }

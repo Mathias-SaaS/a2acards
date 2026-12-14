@@ -103,6 +103,15 @@ test("guide HTML converts to Markdown with absolute links and fenced code", () =
   );
 });
 
+test("guide tables and ordered lists keep their content", () => {
+  const html = `<table><thead><tr><th>Field</th><th>Use</th></tr></thead><tbody>
+<tr><td><code>url</code></td><td>Endpoint | path</td></tr></tbody></table><ol><li>First</li><li>Second <strong>step</strong></li></ol>`;
+  assert.equal(
+    guideHtmlToMarkdown(ORIGIN, html),
+    "| Field | Use |\n| --- | --- |\n| `url` | Endpoint \\| path |\n\n1. First\n2. Second **step**\n"
+  );
+});
+
 test("every checked-in guide converts to non-empty Markdown", () => {
   const dir = path.join(import.meta.dirname, "..", "src", "content", "guides");
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".html"))) {
