@@ -12,6 +12,7 @@
 
 import { extractInterfaces, parseGrpcTarget } from "../src/lib/a2a-validator.js";
 import { safeHttpUrl } from "../src/lib/listing-trust.js";
+import { describeUptime } from "../src/lib/uptime.js";
 
 const MAX_TEXT = 600;
 
@@ -121,6 +122,7 @@ export function renderCardMarkdown(origin, entry, categorySlug) {
       ? "- Passes A2A v1.0 schema: not applicable (MCP listing)"
       : `- Passes A2A v1.0 schema: ${schemaState(entry) === "valid" ? "yes" : "no"} (${Number(entry.errorCount) || 0} errors, ${Number(entry.warningCount) || 0} warnings)`,
     `- Discovery check: ${plain(health.status || trust.discovery?.status, "unknown")}${health.lastCheckedAt ? ` at ${plain(health.lastCheckedAt, "unknown")}` : ""}`,
+    ...(entry.source === "crawled" ? [`- Agent Card uptime, last 30 days: ${describeUptime(entry.uptime)}`] : []),
     `- Endpoint ownership: ${plain(trust.endpointOwnership, "not_verified")}`,
     "",
     "## Description",

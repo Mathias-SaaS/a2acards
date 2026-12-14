@@ -56,6 +56,8 @@ For a crawled listing, update the hosted JSON and the next successful crawl can 
 
 The registry JSON includes a `trust` object with the listing source, last recorded discovery check, A2A v1.0 schema result, declared endpoint hosts, ownership verification status, and listing report URL. Discovery and schema checks cover the listing document. Endpoint ownership is currently unverified, and the legacy `status` and `signed` fields describe card metadata only.
 
+Crawled listings also have an `uptime` object: on how many of the last 30 UTC days the daily crawl fetched the Agent Card (`reachable` of `checks`), and `percent` once there are at least 7 checked days (`null` before that). The full entry adds `days`, one character per day, oldest first: `1` fetched, `0` fetch failed, `.` not checked. This measures the discovery URL only, not the agent's endpoints. The crawl keeps the history in [`registry/crawled/uptime.json`](registry/crawled/uptime.json), one fixed-length row per listing, and drops rows for listings it prunes. Curated listings are not crawled and have no uptime.
+
 Each listing has a detail page at `/cards/<slug>/` and a badge at `/badges/<slug>.svg`. To add a badge to your own README, use your listing's slug in both URLs. The badge shows what the latest crawl found: `Unreachable` if the discovery URL did not respond, `MCP only` for an MCP-only listing, and otherwise the card's A2A schema state (`v1.0 Valid`, `Partial v1.0`, or `v0.3 Legacy`). Each card page has Markdown and HTML snippets with the slug filled in.
 
 ```markdown
