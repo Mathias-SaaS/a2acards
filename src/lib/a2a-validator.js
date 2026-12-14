@@ -33,15 +33,43 @@ function parseHttpUrl(value) {
   }
 }
 
-const GRPC_HOST_PORT_RE = /^(?:dns:\/\/\/)?(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|\[[0-9A-Fa-f:.]+\]):(\d{1,5})$/;
+const GRPC_HOSTNAME_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/;
+const GRPC_TARGET_RE = /^(?:dns:\/\/\/)?(\[[^\]]*\]|[^:\[\]]+):(\d{1,5})$/;
 
-/** True for a gRPC target written as `hostname:port` (optionally `dns:///hostname:port`). */
+/** Returns the normalized host of a bracketed IPv6 literal such as `[::1]`, or null if it is not a valid IPv6 address. */
+function parseBracketedIpv6(value) {
+  if (!/^\[[0-9A-Fa-f:.]+\]$/.test(value)) return null;
+  try {
+    // The WHATWG URL parser implements the full IPv6 grammar and rejects malformed literals.
+    return new URL(`http://${value}/`).hostname;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Parses a gRPC target written as `hostname:port`, `[ipv6]:port`, or `dns:///hostname:port`.
+ * Returns `{ host, port }` or null.
+ * @param {unknown} value
+ */
+export function parseGrpcTarget(value) {
+  if (!isNonEmptyString(value)) return null;
+  const match = GRPC_TARGET_RE.exec(value.trim());
+  if (!match) return null;
+  const port = Number(match[2]);
+  if (!(port > 0 && port <= 65535)) return null;
+  const rawHost = match[1];
+  const host = rawHost.startsWith("[")
+    ? parseBracketedIpv6(rawHost)
+    : GRPC_HOSTNAME_RE.test(rawHost)
+      ? rawHost.toLowerCase()
+      : null;
+  return host ? { host, port } : null;
+}
+
+/** True for a valid gRPC target written as `hostname:port` (see parseGrpcTarget). */
 export function isGrpcHostPort(value) {
-  if (!isNonEmptyString(value)) return false;
-  const match = GRPC_HOST_PORT_RE.exec(value.trim());
-  if (!match) return false;
-  const port = Number(match[1]);
-  return port > 0 && port <= 65535;
+  return parseGrpcTarget(value) !== null;
 }
 
 /**
@@ -211,7 +239,8 @@ export function validateAgentCard(input) {
       const parsedUrl = parseHttpUrl(iface.url);
       const isGrpcAddress = iface.protocolBinding === "GRPC" && isGrpcHostPort(iface.url);
       if (!parsedUrl && isGrpcAddress) {
-        // A2A v1.0 lets gRPC interfaces use a "hostname:port" address instead of a URL.
+        // v1.0.0 describes an HTTPS URL, but later drafts of the spec describe a "hostname:port"
+        // address for gRPC, and gRPC clients take that form, so accept it.
       } else if (!parsedUrl) {
         issues.push({
           rule: "interface-url-invalid",

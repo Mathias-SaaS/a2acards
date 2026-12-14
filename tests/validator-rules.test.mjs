@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import { isGrpcHostPort, validateAgentCard } from "../src/lib/a2a-validator.js";
+import { isGrpcHostPort, parseGrpcTarget, validateAgentCard } from "../src/lib/a2a-validator.js";
 import { getValidatorRule, VALIDATOR_RULE_GROUPS, VALIDATOR_RULES, validatorRulePath } from "../src/lib/validator-rules.js";
 
 const baseCard = {
@@ -68,6 +68,12 @@ test("gRPC interfaces may use a hostname:port address", () => {
   assert.equal(isGrpcHostPort("[::1]:50051"), true);
   assert.equal(isGrpcHostPort("grpc.example.com"), false);
   assert.equal(isGrpcHostPort("grpc.example.com:70000"), false);
+  assert.equal(isGrpcHostPort("[2001:db8::1]:443"), true);
+  for (const malformed of ["[::::]:443", "[1:2:3:4:5:6:7:8:9]:443", "[12345::1]:443", "[:]:443", "[1.2.3]:443", "[]:443"]) {
+    assert.equal(isGrpcHostPort(malformed), false, malformed);
+  }
+  assert.deepEqual(parseGrpcTarget("dns:///GRPC.Example.com:443"), { host: "grpc.example.com", port: 443 });
+  assert.deepEqual(parseGrpcTarget("[::1]:50051"), { host: "[::1]", port: 50051 });
 
   const grpcCard = {
     ...baseCard,
