@@ -5,6 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import {
   articleJsonLd,
+  isSitePath,
   loadArticles,
   parseArticle,
   renderMarkdown,
@@ -117,4 +118,19 @@ test("markdown supports lists, quotes and code blocks", () => {
 
 test("every checked-in news article is valid", () => {
   assert.doesNotThrow(() => loadArticles());
+});
+
+test("site links must parse to this site's origin", () => {
+  assert.equal(isSitePath("/guides/what-is-a2a/"), true);
+  assert.equal(isSitePath("/news/#latest"), true);
+  for (const href of ["//evil.example/", "/\\evil.example/", "/\\/evil.example", "/\tevil", "https://evil.example/", "news/"]) {
+    assert.equal(isSitePath(href), false, href);
+  }
+  assert.throws(() => renderMarkdown("See [this](/\\evil.example/x).", "a.md"), /must be https or a site path/);
+  assert.match(renderMarkdown("See [stats](/stats/).", "a.md"), /href="\/stats\/"/);
+});
+
+test("an empty heading fails instead of hanging the parser", () => {
+  assert.throws(() => renderMarkdown("## \nA paragraph after it.", "a.md"), /heading has no text/);
+  assert.match(renderMarkdown("##\nA paragraph after it.", "a.md"), /<p[^>]*>## A paragraph after it\.<\/p>/);
 });

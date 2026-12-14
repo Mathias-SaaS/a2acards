@@ -110,6 +110,20 @@ function isValidDate(value) {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+const SITE_BASE = "https://a2acards.com";
+
+/** A path on this site: starts with one "/", parses to this site's origin, no backslashes or control characters. */
+export function isSitePath(value) {
+  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//")) return false;
+  if (/[\\\u0000-\u001f\u007f]/.test(value)) return false;
+  try {
+    const url = new URL(value, SITE_BASE);
+    return url.origin === SITE_BASE && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
 function isHttpsUrl(value) {
   try {
     const url = new URL(value);
@@ -217,7 +231,7 @@ function renderInline(text, file) {
       while ((match = rest.match(linkPattern))) {
         out += formatEmphasis(esc(rest.slice(0, match.index)));
         const [, label, href] = match;
-        const isLocal = href.startsWith("/") && !href.startsWith("//");
+        const isLocal = isSitePath(href);
         if (!isLocal && !isHttpsUrl(href)) fail(file, `link "${href}" must be https or a site path starting with /`);
         const attrs = isLocal ? "" : ' rel="noopener"';
         out += `<a class="${LINK_CLASS}" href="${esc(href)}"${attrs}>${formatEmphasis(esc(label))}</a>`;
@@ -277,8 +291,9 @@ export function renderMarkdown(markdown, file = "article") {
       continue;
     }
 
-    const heading = line.match(/^(#{1,3}) (.+)$/);
+    const heading = line.match(/^(#{1,3}) (.*)$/);
     if (heading) {
+      if (!heading[2].trim()) fail(file, `line ${i + 1}: heading has no text`);
       // The article title is the page's h1, so body headings start at h2.
       const level = heading[1].length === 3 ? 3 : 2;
       let id = headingId(heading[2]) || "section";
@@ -324,7 +339,9 @@ export function renderMarkdown(markdown, file = "article") {
       continue;
     }
 
-    const paragraph = [];
+    // The first line always belongs to the paragraph, so every pass consumes at least one line.
+    const paragraph = [line.trim()];
+    i += 1;
     while (i < lines.length && lines[i].trim() && !isBlockStart(lines[i])) {
       paragraph.push(lines[i].trim());
       i += 1;
