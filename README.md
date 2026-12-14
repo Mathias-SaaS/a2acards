@@ -53,7 +53,7 @@ For a crawled listing, update the hosted JSON and the next successful crawl can 
 
 The registry JSON includes a `trust` object with the listing source, last recorded discovery check, A2A v1.0 schema result, declared endpoint hosts, ownership verification status, and listing report URL. Discovery and schema checks cover the listing document. Endpoint ownership is currently unverified, and the legacy `status` and `signed` fields describe card metadata only.
 
-Each listing has a detail page at `/cards/<slug>/` and a badge at `/badges/<slug>.svg`. To add a badge to your own README, use your listing's slug in both URLs.
+Each listing has a detail page at `/cards/<slug>/` and a badge at `/badges/<slug>.svg`. To add a badge to your own README, use your listing's slug in both URLs. The badge shows the listing's current A2A v1.0 status, and each card page has Markdown and HTML snippets with the slug filled in.
 
 ```markdown
 [![A2A Cards status](https://a2acards.com/badges/a2acards-registry.svg)](https://a2acards.com/cards/a2acards-registry/)

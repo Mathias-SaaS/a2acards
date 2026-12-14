@@ -72,7 +72,8 @@ export function writeSeoIndex({ distDir, manifestPath, urls }) {
     const hash = fingerprintPage(html, url);
     const oldPage = previous?.pages[url];
     // On a cache miss the previous content and its dates are unknown.
-    const lastmod = oldPage?.hash === hash ? oldPage.lastmod : previous ? today : undefined;
+    // A page first indexed on a cache miss has no date yet, so backfill it on the next run.
+    const lastmod = oldPage?.hash === hash ? oldPage.lastmod ?? today : previous ? today : undefined;
     return [url, { hash, ...(lastmod ? { lastmod } : {}) }];
   }));
 
