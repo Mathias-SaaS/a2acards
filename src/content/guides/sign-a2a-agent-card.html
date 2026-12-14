@@ -27,8 +27,9 @@
 <ol class="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
 <li>Base64url-encode the header JSON. This is the <code>protected</code> value.</li>
 <li>Sign <code>BASE64URL(header) + "." + BASE64URL(canonical payload)</code> with your private key.</li>
-<li>Base64url-encode the result. This is the <code>signature</code> value.</li>
+<li>Encode the signature as JWS expects and base64url-encode it without padding. This is the <code>signature</code> value.</li>
 </ol>
+<p class="text-sm leading-relaxed text-[#4F5866]">For <code>ES256</code>, the JWS signature is the 64-byte concatenation of the <code>R</code> and <code>S</code> values, each padded to 32 bytes (RFC 7518, section 3.4). Most general-purpose ECDSA APIs, such as OpenSSL or Python's <code>cryptography</code>, return a DER-encoded signature instead, and verifiers reject that. Convert it to <code>R || S</code>, or let a JOSE library such as <code>jwcrypto</code>, <code>PyJWT</code> or <code>jose</code> do the signing and encoding. The Python SDK helpers below already do this.</p>
 <p class="text-sm leading-relaxed text-[#4F5866]">Add an object with <code>protected</code> and <code>signature</code> (and an optional unprotected <code>header</code> object) to the card's <code>signatures</code> array. Several signatures can coexist, which helps with key rotation.</p>
 </section>
 

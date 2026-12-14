@@ -53,7 +53,7 @@
 
 <section class="space-y-3" aria-labelledby="security">
 <h2 id="security" class="text-xl font-semibold text-[#111418]">Security model</h2>
-<p class="text-sm leading-relaxed text-[#4F5866]">Production endpoints must use TLS. The Agent Card declares authentication schemes (API key, HTTP auth such as Bearer, OAuth 2.0, OpenID Connect, or mutual TLS) and which of them are required. Credentials are obtained out of band and sent in headers or metadata on every request, never in the message payload. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-security/">A2A security and authentication</a>, and <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/sign-a2a-agent-card/">signing an Agent Card</a> for proving a card's origin.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">Production endpoints must use TLS. The Agent Card declares authentication schemes (API key, HTTP auth such as Bearer, OAuth 2.0, OpenID Connect, or mutual TLS) and which of them are required. Credentials are obtained out of band and sent on every request where each scheme says, never in the message payload: an API key at its declared header, query or cookie location, tokens in the <code>Authorization</code> header or gRPC metadata, and a mutual TLS client certificate during the TLS handshake. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-security/#sending-credentials">how clients send credentials</a> in A2A security and authentication, and <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/sign-a2a-agent-card/">signing an Agent Card</a> for proving a card's origin.</p>
 </section>
 
 <section class="space-y-3" aria-labelledby="a2a-and-mcp">

@@ -66,6 +66,7 @@
 <section class="space-y-3" aria-labelledby="in-task-auth">
 <h2 id="in-task-auth" class="text-xl font-semibold text-[#111418]">Authorization during a task</h2>
 <p class="text-sm leading-relaxed text-[#4F5866]">If an agent needs extra authorization partway through a task, such as a token for a downstream API or a human approval, it sets the task to <code>TASK_STATE_AUTH_REQUIRED</code> with a status message that explains what is needed. The client then provides it, delegates it, or rejects the request, and keeps following the task by streaming, push notifications or polling.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">By default the credential goes to the agent out of band, over a secure channel such as HTTPS, not as an ordinary task message. Passing a credential inside the A2A conversation is only allowed when the two sides have negotiated it out of band or through an extension, and it exposes the credential to every agent in a chain of tasks. See section 7.6 of the <a class="font-medium text-[#176345] underline underline-offset-2" href="https://a2a-protocol.org/v1.0.0/specification/#763-in-task-authorization-security-considerations">A2A v1.0.0 specification</a>.</p>
 </section>
 
 <section class="space-y-3" aria-labelledby="trust">
