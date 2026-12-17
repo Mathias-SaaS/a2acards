@@ -52,6 +52,10 @@ test("parses an article and renders safe HTML", () => {
   assert.match(parsed.html, /<a [^>]*href="https:\/\/a2a-protocol\.org\/latest\/specification\/" rel="noopener">spec<\/a>/);
   assert.doesNotMatch(parsed.html, /<script/i);
   assert.match(parsed.html, /&lt;script&gt;/);
+  const mixed = article({ text: `${body}\n\n<ScRiPt>alert(2)</sCrIpT>` });
+  const escaped = parseArticle(mixed.name, mixed.text, opts);
+  assert.doesNotMatch(escaped.html, /<script/i);
+  assert.match(escaped.html, /&lt;ScRiPt&gt;/);
 });
 
 test("rejects articles that break the format or editorial guardrails", () => {

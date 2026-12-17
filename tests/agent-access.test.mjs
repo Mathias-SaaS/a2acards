@@ -116,6 +116,27 @@ test("guide tables and ordered lists keep their content", () => {
   );
 });
 
+test("guide conversion strips mixed-case and nested raw tags while keeping encoded prose inert", () => {
+  const html = `<article><h1>Guide</h1><p>Before <scr<script>ipt>bad</SCRIPT> <IMG src=x onerror=alert(1)> after &lt;ScRiPt&gt;literal&lt;/ScRiPt&gt;.</p><p><a href="/validator/">Safe &lt;tag&gt;</a></p><pre><code>&lt;SCRIPT&gt;sample&lt;/SCRIPT&gt;</code></pre></article>`;
+  const md = guideHtmlToMarkdown(ORIGIN, html);
+  const prose = md.replace(/^```[\s\S]*?^```$/gm, "");
+  assert.doesNotMatch(prose, /(^|[^\\])<script/im);
+  assert.doesNotMatch(md, /<img\b/i);
+  assert.match(md, /Before bad after &lt;ScRiPt&gt;literal&lt;\/ScRiPt&gt;\./);
+  assert.match(md, /\[Safe &lt;tag&gt;\]\(https:\/\/a2acards\.com\/validator\/\)/);
+  assert.match(md, /```\n<SCRIPT>sample<\/SCRIPT>\n```/);
+});
+
+test("guide Markdown tables escape backslashes and pipes as distinct cells", () => {
+  const html = `<table><tr><th>Field</th><th>Value</th></tr><tr><td>plain</td><td>left\\|right\\end</td></tr></table>`;
+  assert.match(guideHtmlToMarkdown(ORIGIN, html), /\| plain \| left\\\\\\\|right\\\\end \|/);
+});
+
+test("guide fenced code remains literal when examples contain backticks", () => {
+  const md = guideHtmlToMarkdown(ORIGIN, "<pre><code>````\n&lt;script&gt;\n````</code></pre>");
+  assert.equal(md, "`````\n````\n<script>\n````\n`````\n");
+});
+
 test("every checked-in guide converts to non-empty Markdown", () => {
   const dir = path.join(import.meta.dirname, "..", "src", "content", "guides");
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".html"))) {
@@ -223,12 +244,14 @@ test("stripTags removes nested and broken tags so no tag can reopen", () => {
   assert.equal(stripTags("a <script"), "a script");
   assert.equal(stripTags("1 &lt; 2 -> 3"), "1 &lt; 2 -> 3");
   assert.doesNotMatch(stripTags("<<SCRIPT>SCRIPT>alert(1)<</SCRIPT>/SCRIPT>"), /<script/i);
+  assert.equal(stripTags("<".repeat(2000) + "script" + ">".repeat(2000) + "safe"), "safe");
 });
 
 test("escapeTableCell escapes backslashes before pipes", () => {
   assert.equal(escapeTableCell("a|b"), "a\\|b");
   assert.equal(escapeTableCell("a\\|b"), "a\\\\\\|b");
   assert.equal(escapeTableCell("C:\\path"), "C:\\\\path");
+  assert.equal(escapeTableCell("a\r\nb\rc\nd"), "a b c d");
 });
 
 test("guide Markdown keeps code and table text but drops nested tags", () => {

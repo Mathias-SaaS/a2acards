@@ -468,7 +468,7 @@ export function renderReportContent(report, { origin, knownSlugs = new Set(), ne
 }
 
 function mdTable(headers, rows) {
-  const clean = (cell) => String(cell).replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\n/g, " ");
+  const clean = (cell) => String(cell).replace(/[\\|]/g, "\\$&").replace(/\r\n?|\n/g, " ");
   return [
     `| ${headers.map(clean).join(" | ")} |`,
     `| ${headers.map((_, index) => (index === 0 ? "---" : "---:")).join(" | ")} |`,

@@ -205,25 +205,37 @@ function decodeEntities(text) {
   return text.replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (_, name) => ENTITIES[name]);
 }
 
-/**
- * Remove HTML tags. Repeats until nothing changes, so nested input such as
- * "<scr<b>ipt>" cannot leave a tag behind, then drops any stray "<" so no
- * tag can open. Source HTML escapes a literal "<" as &lt;, so this only
- * removes markup.
- */
+/** Strip raw tag brackets and nested tags in one pass; encoded text stays encoded. */
 export function stripTags(html) {
-  let text = String(html);
-  let previous;
-  do {
-    previous = text;
-    text = text.replace(/<[^<>]*>/g, "");
-  } while (text !== previous);
-  return text.replace(/</g, "");
+  const text = String(html);
+  const lastClosing = text.lastIndexOf(">");
+  let stripped = "";
+  let depth = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    if (char === "<") {
+      if (index >= lastClosing) depth = 0;
+      else if (depth > 0 || /[a-z!/?<]/i.test(text[index + 1] ?? "")) depth += 1;
+    } else if (char === ">") {
+      if (depth > 0) depth -= 1;
+      else stripped += char;
+    } else if (depth === 0) {
+      stripped += char;
+    }
+  }
+  return stripped;
 }
 
-/** Escape a value for a Markdown table cell: backslashes first, then pipes. */
-export function escapeTableCell(text) {
-  return String(text).replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
+function decodeInlineEntities(text) {
+  // Literal angle brackets must stay encoded in prose; raw HTML is not guide content.
+  return text.replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (entity, name) =>
+    name === "lt" || name === "gt" ? entity : ENTITIES[name]
+  );
+}
+
+/** Escape Markdown table delimiters once, then flatten line endings. */
+export function escapeTableCell(value) {
+  return String(value).replace(/[\\|]/g, "\\$&").replace(/\r\n?|\n/g, " ");
 }
 
 function absoluteHref(origin, href) {
@@ -235,21 +247,20 @@ function absoluteHref(origin, href) {
 function inlineHtmlToMarkdown(origin, html) {
   // Pull code spans out first so their decoded text is not read as tags.
   const codes = [];
-  let text = html.replace(/<code[^>]*>([\s\S]*?)<\/code>/g, (_, code) => {
+  let text = html.replace(/<code\b[^>]*>([\s\S]*?)<\/code>/gi, (_, code) => {
     codes.push(`\`${decodeEntities(stripTags(code))}\``);
     return `@@CODE${codes.length - 1}@@`;
   });
   text = text
-    .replace(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g, (_, href, label) => {
+    .replace(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_, href, label) => {
       const url = absoluteHref(origin, href);
-      const clean = stripTags(label).trim();
+      const clean = decodeInlineEntities(stripTags(label)).trim();
       return url ? `[${clean}](${url})` : clean;
     })
-    .replace(/<(strong|b)\b[^>]*>([\s\S]*?)<\/\1>/g, "**$2**")
-    .replace(/<(em|i)\b[^>]*>([\s\S]*?)<\/\1>/g, "*$2*")
-    .replace(/<br\s*\/?>/g, " ");
-  text = stripTags(text);
-  text = decodeEntities(text).replace(/@@CODE(\d+)@@/g, (_, i) => codes[Number(i)]);
+    .replace(/<(strong|b)\b[^>]*>([\s\S]*?)<\/\1>/gi, "**$2**")
+    .replace(/<(em|i)\b[^>]*>([\s\S]*?)<\/\1>/gi, "*$2*")
+    .replace(/<br\s*\/?>/gi, " ");
+  text = decodeInlineEntities(stripTags(text)).replace(/@@CODE(\d+)@@/g, (_, i) => codes[Number(i)]);
   return text.replace(/\s+/g, " ").trim();
 }
 
@@ -267,17 +278,19 @@ export function guideHtmlToMarkdown(origin, html) {
       /<ol\b[^>]*>(?<ol>[\s\S]*?)<\/ol>/.source,
       /<(?<tag>h[1-4]|p|li)\b[^>]*>(?<text>[\s\S]*?)<\/\k<tag>>/.source,
     ].join("|"),
-    "g"
+    "gi"
   );
   for (const { groups } of html.matchAll(pattern)) {
     if (groups.code !== undefined) {
       const lang = /language-([\w-]+)/.exec(groups.lang ?? "")?.[1] ?? "";
       const code = decodeEntities(stripTags(groups.code)).replace(/\s+$/, "");
-      const fence = code.includes("```") ? "````" : "```";
+      let fenceLength = 3;
+      for (const [ticks] of code.matchAll(/`+/g)) fenceLength = Math.max(fenceLength, ticks.length + 1);
+      const fence = "`".repeat(fenceLength);
       blocks.push({ kind: "code", md: `${fence}${lang}\n${code}\n${fence}` });
     } else if (groups.table !== undefined) {
-      const rows = [...groups.table.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)].map(([, row]) =>
-        [...row.matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/g)].map(([, cell]) =>
+      const rows = [...groups.table.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map(([, row]) =>
+        [...row.matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/gi)].map(([, cell]) =>
           escapeTableCell(inlineHtmlToMarkdown(origin, cell))
         )
       );
@@ -289,12 +302,12 @@ export function guideHtmlToMarkdown(origin, html) {
         md: [line(rows[0]), `|${" --- |".repeat(width)}`, ...rows.slice(1).map(line)].join("\n"),
       });
     } else if (groups.ol !== undefined) {
-      const items = [...groups.ol.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map(([, item]) => inlineHtmlToMarkdown(origin, item));
+      const items = [...groups.ol.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].map(([, item]) => inlineHtmlToMarkdown(origin, item));
       blocks.push({ kind: "ol", md: items.map((item, i) => `${i + 1}. ${item}`).join("\n") });
     } else {
       const text = inlineHtmlToMarkdown(origin, groups.text);
       if (!text) continue;
-      const tag = groups.tag;
+      const tag = groups.tag.toLowerCase();
       if (tag === "li") blocks.push({ kind: "li", md: `- ${text}` });
       else if (tag === "p") blocks.push({ kind: "p", md: text });
       else blocks.push({ kind: "h", md: `${"#".repeat(Number(tag[1]))} ${text}` });

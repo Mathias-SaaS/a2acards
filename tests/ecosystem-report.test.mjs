@@ -195,6 +195,13 @@ test("report page, Markdown and JSON-LD render and escape names", () => {
   assert.equal(jsonLd["@graph"][1].distribution[0].contentUrl, "https://a2acards.com/reports/2026-12.json");
 });
 
+test("report Markdown tables escape backslashes before pipes and flatten newlines", () => {
+  const report = sampleReport();
+  report.end.declaredBindings = { "a\\|b\\end\nnext": 2 };
+  const markdown = renderReportMarkdown(ORIGIN, report);
+  assert.match(markdown, /\| `a\\\\\\\|b\\\\end next` \|/);
+});
+
 test("series chart labels every line and handles a single crawl", () => {
   const svg = renderSeriesChart(sampleReport().series);
   assert.equal((svg.match(/<polyline /g) ?? []).length, 3);
