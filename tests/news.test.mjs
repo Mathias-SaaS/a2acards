@@ -50,7 +50,7 @@ test("parses an article and renders safe HTML", () => {
   assert.match(parsed.html, /<strong[^>]*>tasks<\/strong>/);
   assert.match(parsed.html, /<code[^>]*>supportedInterfaces<\/code>/);
   assert.match(parsed.html, /<a [^>]*href="https:\/\/a2a-protocol\.org\/latest\/specification\/" rel="noopener">spec<\/a>/);
-  assert.doesNotMatch(parsed.html, /<script>/);
+  assert.doesNotMatch(parsed.html, /<script/i);
   assert.match(parsed.html, /&lt;script&gt;/);
 });
 

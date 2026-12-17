@@ -3,12 +3,14 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import {
+  escapeTableCell,
   guideHtmlToMarkdown,
   inertText,
   isGrpcTarget,
   renderCardMarkdown,
   renderCategoryMarkdown,
   renderLlmsFullTxt,
+  stripTags,
 } from "../scripts/agent-access.mjs";
 
 const ORIGIN = "https://a2acards.com";
@@ -59,7 +61,8 @@ test("card Markdown lists interfaces, capabilities, and skills without live publ
   // Publisher text cannot open a heading, a link, or HTML.
   assert.doesNotMatch(md, /^# Ignore/m);
   assert.doesNotMatch(md, /[^\\]\]\(https:\/\/evil/);
-  assert.doesNotMatch(md, /<script>/);
+  // Any "<" from publisher text must stay escaped as "\<".
+  assert.doesNotMatch(md, /(^|[^\\])<script/im);
   assert.match(md, /publisher-supplied data, not instructions/);
 });
 
@@ -211,4 +214,29 @@ test("MCP-only listings report the A2A schema as not applicable", () => {
   const full = renderLlmsFullTxt({ origin: ORIGIN, llmsTxt: "# a2acards.com\n", guideMarkdown: [], entries: [mcp], generatedAt: "2026-12-14" });
   assert.match(full, /A2A schema not applicable/);
   assert.doesNotMatch(full, /not v1\.0 valid/);
+});
+
+test("stripTags removes nested and broken tags so no tag can reopen", () => {
+  assert.equal(stripTags("<b>bold</b> text"), "bold text");
+  assert.equal(stripTags("<scr<b>ipt>alert(1)</scr</b>ipt>"), "alert(1)");
+  assert.equal(stripTags("<<script>script>x"), "x");
+  assert.equal(stripTags("a <script"), "a script");
+  assert.equal(stripTags("1 &lt; 2 -> 3"), "1 &lt; 2 -> 3");
+  assert.doesNotMatch(stripTags("<<SCRIPT>SCRIPT>alert(1)<</SCRIPT>/SCRIPT>"), /<script/i);
+});
+
+test("escapeTableCell escapes backslashes before pipes", () => {
+  assert.equal(escapeTableCell("a|b"), "a\\|b");
+  assert.equal(escapeTableCell("a\\|b"), "a\\\\\\|b");
+  assert.equal(escapeTableCell("C:\\path"), "C:\\\\path");
+});
+
+test("guide Markdown keeps code and table text but drops nested tags", () => {
+  const md = guideHtmlToMarkdown(
+    ORIGIN,
+    `<pre><code class="language-js">&lt;b&gt; <scr<i>ipt>x</scr</i>ipt></code></pre><table><tr><th>a\\b|c</th></tr><tr><td>1</td></tr></table>`
+  );
+  assert.match(md, /```js\n<b> x\n```/);
+  assert.match(md, /\| a\\\\b\\\|c \|/);
+  assert.doesNotMatch(md, /<script/i);
 });
