@@ -1,0 +1,149 @@
+{
+  "studio": {
+    "name": "A2A App Studio",
+    "email": "partners@a2acards.com",
+    "portfolioHubUrl": "https://apps.a2acards.com/",
+    "a2aSiteUrl": "https://a2acards.com/",
+    "tagline": "Fixed-price native iOS apps, high-converting product sites, ASO packs, and business automation built by the team behind 22 live App Store apps."
+  },
+  "metrics": [
+    {
+      "value": "22",
+      "label": "Live iOS Apps on App Store"
+    },
+    {
+      "value": "22+",
+      "label": "Product & SEO Sites Deployed"
+    },
+    {
+      "value": "7 Days",
+      "label": "Standard iOS MVP Delivery"
+    },
+    {
+      "value": "100%",
+      "label": "Fixed Price & Code Ownership"
+    }
+  ],
+  "services": [
+    {
+      "id": "ios-mvp",
+      "badge": "Most Popular",
+      "name": "7-Day Native iOS Utility App",
+      "price": "From US$1,500",
+      "priceRange": "US$1,500 – US$3,500",
+      "turnaround": "7 business days",
+      "revisions": "2 revision rounds",
+      "idealFor": "Founders, trade businesses, and SaaS teams shipping a focused iOS tool fast",
+      "summary": "A complete native SwiftUI iPhone utility app engineered offline-first, wired with StoreKit 2 monetization, and prepared for App Store Connect review.",
+      "deliverables": [
+        "Native SwiftUI + Swift codebase (3–5 core workflows, offline local storage)",
+        "PDF/CSV report export, camera/photo capture, or domain calculator logic",
+        "StoreKit 2 paywall & purchase restoration flow ready for monetization",
+        "App icon, 5 App Store screenshots, privacy policy page, and TestFlight build",
+        "Full Git repository handoff and App Store submission package"
+      ],
+      "exclusions": "Apple Developer Program fee ($99/yr), custom multi-tenant backend servers, or real-time social chat (quoted separately).",
+      "ctaSubject": "Inquiry: 7-Day Native iOS Utility App ($1,500+)"
+    },
+    {
+      "id": "landing-seo",
+      "badge": "Fast Turnaround",
+      "name": "High-Converting Landing Page + SEO & GEO",
+      "price": "From US$500",
+      "priceRange": "US$500 – US$1,200",
+      "turnaround": "3–4 business days",
+      "revisions": "2 revision rounds",
+      "idealFor": "App launches, B2B tools, local services, and SaaS products needing organic traffic",
+      "summary": "A fast, edge-deployed product landing page engineered for conversion, Google technical SEO, and AI search discoverability.",
+      "deliverables": [
+        "Responsive commercial UI (Hero, proof band, feature breakdown, pricing, FAQ, CTA)",
+        "Technical SEO: semantic HTML, Open Graph tags, sitemap.xml, JSON-LD structured data",
+        "AI search readiness: clean Markdown summary and llms.txt discovery file",
+        "Optional interactive calculator or lead-capture form wired to your endpoint",
+        "Zero-cost Cloudflare Pages/Workers or Vercel deployment + 95+ Lighthouse targets"
+      ],
+      "exclusions": "Paid stock photography licenses, custom brand identity workshops, or multi-language copy translation beyond English (available as add-on).",
+      "ctaSubject": "Inquiry: High-Converting Landing Page + SEO ($500+)"
+    },
+    {
+      "id": "aso-pack",
+      "badge": "Conversion Lift",
+      "name": "App Store Optimization (ASO) & Paywall Pack",
+      "price": "From US$300",
+      "priceRange": "US$300 – US$650",
+      "turnaround": "2–3 business days",
+      "revisions": "2 revision rounds",
+      "idealFor": "Live iOS apps with low impressions, weak store conversion, or underperforming paywalls",
+      "summary": "A practical App Store metadata, visual screenshot, and paywall teardown grounded in real App Store Connect and search keyword data.",
+      "deliverables": [
+        "Keyword research matrix + rewritten Title, Subtitle, 100-char Keyword field, and Description",
+        "5 redesigned 6.7-inch / 6.9-inch iPhone App Store screenshot templates with clear value headlines",
+        "Paywall hierarchy & pricing tear-down with concrete copy and layout recommendations",
+        "1-locale optimization included (additional languages US$80 per storefront)",
+        "Ready-to-upload App Store Connect checklist"
+      ],
+      "exclusions": "Paid Apple Ads media spend management or guaranteed ranking positions.",
+      "ctaSubject": "Inquiry: App Store Optimization & Paywall Pack ($300+)"
+    },
+    {
+      "id": "automation",
+      "badge": "Time Saver",
+      "name": "Small Business Workflow & Data Automation",
+      "price": "From US$400",
+      "priceRange": "US$400 – US$1,200",
+      "turnaround": "3–5 business days",
+      "revisions": "2 revision rounds",
+      "idealFor": "Operators eliminating repetitive reporting, scraping, CRM updates, or API glue work",
+      "summary": "Reliable, documented Python, Node.js, Apps Script, or Cloudflare Worker automations that run on schedule without brittle no-code bloat.",
+      "deliverables": [
+        "Production script or lightweight web service (Python, TypeScript/Node, or Google Apps Script)",
+        "API integrations (Shopify, Google Sheets, Notion, Slack, email digests, MCP/webhooks)",
+        "Automated deduplication, retry handling, structured CSV/Excel/PDF/JSON output",
+        "Unit tests + one-command local or scheduled cloud deployment guide",
+        "7-day post-delivery bugfix warranty included"
+      ],
+      "exclusions": "Bypassing logins, CAPTCHAs, or platform terms of service; ongoing 24/7 SRE hosting.",
+      "ctaSubject": "Inquiry: Small Business Workflow Automation ($400+)"
+    }
+  ],
+  "process": [
+    {
+      "step": "01",
+      "title": "Scope & Fixed Quote (24h)",
+      "desc": "Send your goal, references, or existing repo. Within 24 hours you receive a fixed price, exact deliverable checklist, and delivery date."
+    },
+    {
+      "step": "02",
+      "title": "Build & Midpoint Preview",
+      "desc": "50% deposit kicks off engineering. At the midpoint you review a live preview URL or TestFlight build and send structured feedback."
+    },
+    {
+      "step": "03",
+      "title": "Revisions & QA Hardening",
+      "desc": "We apply your revision rounds, verify responsive layouts, automated tests, SEO metadata, or App Store compliance checks."
+    },
+    {
+      "step": "04",
+      "title": "Full Handoff & Ownership",
+      "desc": "Final 50% upon acceptance. You receive the complete Git repository, deployment config, and full intellectual property rights."
+    }
+  ],
+  "faqs": [
+    {
+      "q": "How do you ship a native iOS app in 7 business days?",
+      "a": "We have built and shipped 22 production SwiftUI apps with reusable offline storage, PDF generation, photo capture, and StoreKit 2 modules. You get clean native Swift code tailored to your workflow instead of waiting weeks on boilerplate."
+    },
+    {
+      "q": "Do I own the source code and App Store listing?",
+      "a": "Yes. Upon final payment, 100% of the source code, assets, and intellectual property transfer to you. For iOS apps, we deliver the full Xcode project and guide upload directly into your Apple Developer account."
+    },
+    {
+      "q": "How are payments and revisions handled?",
+      "a": "Every package is fixed-price with 50% due at kickoff and 50% on final delivery (or via Upwork/Contra escrow). Every package includes 2 structured revision rounds within the agreed scope."
+    },
+    {
+      "q": "Can you combine packages, like an iOS app plus its launch site?",
+      "a": "Yes. Bundling the 7-Day iOS Utility App with a High-Converting Landing Page + ASO Pack reduces the combined total by US$200 and keeps screenshots, copy, and positioning consistent across web and App Store."
+    }
+  ]
+}

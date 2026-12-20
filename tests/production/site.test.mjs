@@ -128,5 +128,16 @@ test("production assets migrate the app studio and keep the registry discoverabl
   for (const route of ["/directory/", "/guides/", "/guides/what-is-a2a/", "/registry/index.json", "/.well-known/agent-card.json"]) {
     assert.equal((await request(route)).status, 200, route);
   }
+
+  const studioPage = await request("/studio/");
+  assert.equal(studioPage.status, 200, "/studio/");
+  const studioHtml = await studioPage.text();
+  assert.match(studioHtml, /<link rel="stylesheet" href="\/studio\/studio\.css"/);
+  assert.match(studioHtml, /<link rel="canonical" href="https:\/\/a2acards\.com\/studio\/"/);
+  assert.doesNotMatch(studioHtml, /noindex/i);
+  assert.equal((await request("/studio/studio.css")).status, 200, "/studio/studio.css");
+  assert.equal((await request("/studio/images/safemethod-icon.jpg")).status, 200, "/studio/images/safemethod-icon.jpg");
+  assert.equal((await request("/studio/images/safemethod-shot-1.jpg")).status, 200, "/studio/images/safemethod-shot-1.jpg");
+  assert.match(xml, /<loc>https:\/\/a2acards\.com\/studio\/<\/loc>/);
   assert.equal((await request("/apps/missing/")).status, 404);
 });
