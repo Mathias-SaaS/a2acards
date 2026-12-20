@@ -58,6 +58,9 @@ test("renderHome fills every token and escapes publisher text", () => {
   assert.match(html, /A2A &amp; agents/);
   assert.match(html, /href="\/guides\/what-is-a2a\/"/);
   assert.match(html, /https:\/\/apps\.a2acards\.com\//);
+  assert.match(html, /https:\/\/docshield\.a2acards\.com\/tool\//);
+  assert.match(html, /https:\/\/safemethod\.a2acards\.com\/swms-templates\//);
+  assert.doesNotMatch(html, /boxoutparge\.a2acards\.com/);
 });
 
 test("renderHome shows empty states without articles or agents", () => {
