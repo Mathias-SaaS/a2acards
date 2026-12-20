@@ -3,6 +3,7 @@
 // so a card page's SEO fingerprint only changes when the card changes.
 
 import { SITE_ORIGIN } from "./seo-index.mjs";
+import { publisherSkills } from "../src/lib/publisher-data.js";
 
 const SCHEME_LABELS = {
   apiKeySecurityScheme: "API key",
@@ -138,7 +139,7 @@ function describeInterfaceGroup({ binding, versions, versionMissing }) {
  */
 export function cardFacts(entry, validation) {
   const card = entry.card || {};
-  const skills = Array.isArray(card.skills) ? card.skills.filter(isRecord) : [];
+  const skills = publisherSkills(card);
   const capabilities = isRecord(card.capabilities) ? card.capabilities : {};
   const declared = declaredInterfaces(card);
   return {
@@ -147,7 +148,7 @@ export function cardFacts(entry, validation) {
     // skillCount is every declared skill object; skillNames is only a de-duplicated display list,
     // since distinct skill IDs may share a name.
     skillCount: skills.length,
-    skillNames: uniqueStrings(skills.map((skill) => skill.name || skill.id)),
+    skillNames: uniqueStrings(skills.map((skill) => cleanText(skill.name) || cleanText(skill.id))),
     tags: uniqueStrings(skills.flatMap((skill) => (Array.isArray(skill.tags) ? skill.tags : []))),
     bindings: uniqueStrings(declared.map((iface) => iface.binding)),
     interfaceGroups: interfaceGroups(declared),

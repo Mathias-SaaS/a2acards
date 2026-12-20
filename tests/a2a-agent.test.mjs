@@ -272,6 +272,74 @@ test("JSON-RPC works without an A2A-Version header", async () => {
   assert.equal((await response.json()).result.message.metadata.skill, "registry-stats");
 });
 
+test("A2A limits streamed bytes without a Content-Length and cancels oversized bodies", async () => {
+  const encode = (text) => new TextEncoder().encode(text);
+  const request = (chunks, options = {}) => {
+    let pulls = 0;
+    let cancelled = false;
+    const stream = new ReadableStream({
+      pull(controller) {
+        pulls++;
+        if (pulls <= chunks.length) controller.enqueue(encode(chunks[pulls - 1]));
+        else controller.close();
+      },
+      cancel() { cancelled = true; },
+    }, { highWaterMark: 0 });
+    return {
+      response: worker.fetch(new Request("https://a2acards.com/a2a/v1", {
+        method: "POST",
+        body: stream,
+        duplex: "half",
+        ...options,
+      }), env),
+      pulls: () => pulls,
+      cancelled: () => cancelled,
+    };
+  };
+  const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ListTasks" });
+  const split = body.indexOf("ListTasks") + 2;
+  const good = request([body.slice(0, split), body.slice(split)]);
+  assert.equal((await (await good.response).json()).result.totalSize, 0);
+  const exact = { jsonrpc: "2.0", id: 3, method: "ListTasks", params: { pad: "" } };
+  exact.params.pad = "x".repeat(MAX_BODY_BYTES - encode(JSON.stringify(exact)).length);
+  const atLimit = request([JSON.stringify(exact)]);
+  assert.equal((await (await atLimit.response).json()).result.totalSize, 0);
+  const oversized = request(["x".repeat(MAX_BODY_BYTES), "x", ...Array(18).fill("not read")]);
+  assert.equal((await (await oversized.response).json()).error.code, -32600);
+  assert.equal(oversized.cancelled(), true);
+  assert.ok(oversized.pulls() < 20);
+  const declared = request(["not read"], { headers: { "Content-Length": String(MAX_BODY_BYTES + 1) } });
+  assert.equal((await (await declared.response).json()).error.code, -32600);
+  assert.equal(declared.pulls(), 0);
+
+  const multibyte = JSON.stringify({ jsonrpc: "2.0", id: 2, method: "SendMessage", params: userMessage([{ text: "é" }]) });
+  const bytes = encode(multibyte);
+  const accent = bytes.indexOf(0xc3);
+  const fragmented = new ReadableStream({
+    start(controller) {
+      controller.enqueue(bytes.subarray(0, accent + 1));
+      controller.enqueue(bytes.subarray(accent + 1));
+      controller.close();
+    },
+  });
+  const result = await worker.fetch(new Request("https://a2acards.com/a2a/v1", {
+    method: "POST", body: fragmented, duplex: "half",
+  }), env);
+  assert.equal((await result.json()).id, 2);
+
+  const restStream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(encode("x".repeat(MAX_BODY_BYTES + 1)));
+      controller.close();
+    },
+  });
+  const rest = await worker.fetch(new Request("https://a2acards.com/a2a/v1/message:send", {
+    method: "POST", body: restStream, duplex: "half",
+  }), env);
+  assert.equal(rest.status, 400);
+  assert.match((await rest.json()).error.message, /64 KiB/);
+});
+
 test("HTTP+JSON binding maps operations and errors to HTTP", async () => {
   const call = (path, init = {}) => worker.fetch(new Request(`https://a2acards.com/a2a/v1${path}`, init), env);
   const sent = await call("/message:send", {

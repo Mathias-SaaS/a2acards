@@ -9,6 +9,7 @@ import {
 import { fetchJsonWithLimit } from "./fetch-public-json.mjs";
 import { canonicalKey, isSafePublicHttpsUrl, loadRegistrySources } from "./registry-sources.mjs";
 import { normalizeHistory, recordCrawl, serializeHistory } from "../src/lib/uptime.js";
+import { publisherSkills, safeDisplayText } from "../src/lib/publisher-data.js";
 
 const registryDir = path.resolve(import.meta.dirname, "..", "registry");
 const curatedDir = path.join(registryDir, "cards");
@@ -20,7 +21,7 @@ const uptimePath = path.join(crawledDir, "uptime.json");
 const CONCURRENCY = 12;
 
 function slugify(value) {
-  return String(value || "")
+  return safeDisplayText(value)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
@@ -45,16 +46,18 @@ function buildSlug(card, cardUrl, usedSlugs) {
   return candidate;
 }
 
-function classifyCategory(card, hintCategory) {
+export function classifyCategory(card, hintCategory) {
   if (hintCategory && REGISTRY_CATEGORIES.includes(hintCategory)) {
     return hintCategory;
   }
   const text = [
-    card.name || "",
-    card.description || "",
-    ...(Array.isArray(card.skills)
-      ? card.skills.flatMap((s) => [s?.name || "", s?.description || "", ...(s?.tags || [])])
-      : []),
+    safeDisplayText(card.name),
+    safeDisplayText(card.description),
+    ...publisherSkills(card).flatMap((skill) => [
+      safeDisplayText(skill.name),
+      safeDisplayText(skill.description),
+      ...(Array.isArray(skill.tags) ? skill.tags.map(safeDisplayText) : []),
+    ]),
   ]
     .join(" ")
     .toLowerCase();
@@ -350,7 +353,9 @@ async function main() {
   console.log("Crawl complete:", JSON.stringify(stats, null, 2));
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

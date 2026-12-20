@@ -10,6 +10,7 @@ import { renderUptimeSection } from "./uptime-html.mjs";
 import { INDEXNOW_KEY, SITE_ORIGIN, writeSeoIndex } from "./seo-index.mjs";
 import { SITE_FOOTER_LINKS, SITE_NAV } from "../src/lib/site-nav.js";
 import { GOOGLE_FONTS_URL } from "../src/lib/site-fonts.js";
+import { publisherSkills, safeDisplayText } from "../src/lib/publisher-data.js";
 import { renderHome } from "./render-home.mjs";
 import { renderStatsContent } from "./stats-report.mjs";
 import {
@@ -384,19 +385,19 @@ function renderConnectSection(entry) {
           </section>`;
 }
 
-function renderCardPage(entry, related, totalCards, cssHref) {
+export function renderCardPage(entry, related, totalCards, cssHref) {
   const { card } = entry;
   const interfaces = entry.mcpUrl
     ? [{ url: entry.mcpUrl, protocolBinding: "Streamable HTTP" }]
     : extractInterfaces(card);
   const validation = entry.mcpUrl ? null : validateAgentCard(card);
-  const skills = Array.isArray(card.skills) ? card.skills : [];
+  const skills = publisherSkills(card);
   const catSlug = CATEGORY_SLUGS[entry.category] || "enterprise";
   const canonicalUrl = `${SITE_ORIGIN}/cards/${entry.slug}/`;
   const providerUrl = safeHttpUrl(card.provider?.url);
   const discoveryUrl = safeHttpUrl(entry.cardUrl);
   const org =
-    card.provider?.organization ||
+    (typeof card.provider?.organization === "string" && card.provider.organization.trim()) ||
     (() => {
       try {
         return new URL(entry.cardUrl).hostname.replace(/^www\./, "");
@@ -460,7 +461,7 @@ function renderCardPage(entry, related, totalCards, cssHref) {
             </div>
             <h1 class="text-[24px] font-semibold text-[#111418]">${esc(card.name)}</h1>
             <p class="text-[13px] text-[#6B7482]">
-              ${card.provider?.organization ? "Declared publisher" : "Discovery host"} <span class="font-medium text-[#111418]">${esc(org)}</span>
+              ${typeof card.provider?.organization === "string" && card.provider.organization.trim() ? "Declared publisher" : "Discovery host"} <span class="font-medium text-[#111418]">${esc(org)}</span>
               ${providerUrl ? ` · <a href="${esc(providerUrl)}" target="_blank" rel="noreferrer" class="text-[#0A7C59] hover:underline">${esc(new URL(providerUrl).host)}</a>` : ""}
             </p>
           </div>
@@ -529,7 +530,7 @@ function renderCardPage(entry, related, totalCards, cssHref) {
                   .map(
                     (skill) => `<div class="p-3.5 space-y-2">
                   <div class="flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 class="text-[14px] font-semibold text-[#111418]">${esc(skill.name || skill.id)}</h3>
+                    <h3 class="text-[14px] font-semibold text-[#111418]">${esc(safeDisplayText(skill.name) || safeDisplayText(skill.id))}</h3>
                     <code class="rounded bg-[#F1F3F6] px-1.5 py-0.5 text-[11px] text-[#4F5866]">${esc(skill.id || "")}</code>
                   </div>
                   <p class="text-[13px] leading-relaxed text-[#4F5866]">${esc(skill.description || "")}</p>
@@ -1329,4 +1330,4 @@ ${Object.entries(CATEGORY_SLUGS)
   );
 }
 
-main();
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) main();

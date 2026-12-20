@@ -13,12 +13,13 @@
 import { extractInterfaces, parseGrpcTarget } from "../src/lib/a2a-validator.js";
 import { safeHttpUrl } from "../src/lib/listing-trust.js";
 import { describeUptime } from "../src/lib/uptime.js";
+import { publisherSkills, safeDisplayText } from "../src/lib/publisher-data.js";
 
 const MAX_TEXT = 600;
 
 /** Flatten publisher text to one inert line of Markdown. */
 export function inertText(value, max = MAX_TEXT) {
-  let text = String(value ?? "")
+  let text = safeDisplayText(value)
     .replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -34,7 +35,7 @@ export function inertText(value, max = MAX_TEXT) {
 
 /** Site-generated enum values (status words, dates) print as-is when plain. */
 function plain(value, fallback) {
-  const text = String(value ?? "");
+  const text = safeDisplayText(value);
   return /^[A-Za-z0-9_.:+-]{1,40}$/.test(text) ? text : inertText(text || fallback, 40);
 }
 
@@ -68,7 +69,7 @@ export function cardMarkdownUrl(origin, slug) {
 
 function organizationOf(entry) {
   const org = entry.card?.provider?.organization;
-  if (org) return inertText(org, 120);
+  if (typeof org === "string" && org.trim()) return inertText(org, 120);
   try {
     return new URL(entry.cardUrl).hostname.replace(/^www\./, "");
   } catch {
@@ -97,7 +98,7 @@ export function renderCardMarkdown(origin, entry, categorySlug) {
   const interfaces = entry.mcpUrl
     ? [{ url: entry.mcpUrl, protocolBinding: "Streamable HTTP (MCP)" }]
     : extractInterfaces(card);
-  const skills = Array.isArray(card.skills) ? card.skills : [];
+  const skills = publisherSkills(card);
   const capabilities = card.capabilities ?? {};
   const schemes = card.securitySchemes && typeof card.securitySchemes === "object"
     ? Object.keys(card.securitySchemes)
@@ -159,7 +160,7 @@ export function renderCardMarkdown(origin, entry, categorySlug) {
 
   if (skills.length === 0) lines.push("No skills declared.");
   for (const skill of skills.slice(0, 50)) {
-    lines.push(`### ${inertText(skill?.name || skill?.id || "Unnamed skill", 120)}`, "");
+    lines.push(`### ${inertText(safeDisplayText(skill.name) || safeDisplayText(skill.id) || "Unnamed skill", 120)}`, "");
     if (skill?.id) lines.push(`- ID: ${inertText(skill.id, 120)}`);
     if (Array.isArray(skill?.tags) && skill.tags.length) {
       lines.push(`- Tags: ${skill.tags.slice(0, 20).map((t) => inertText(t, 40)).join(", ")}`);
@@ -341,7 +342,7 @@ ${guides.map((g) => `- [${g.title} (Markdown)](${origin}/guides/${g.slug}.md)`).
 /** The whole site in one text file for LLM tools. */
 export function renderLlmsFullTxt({ origin, llmsTxt, guideMarkdown, entries, generatedAt }) {
   const sorted = [...entries].sort((a, b) =>
-    String(a.card?.name ?? a.slug).localeCompare(String(b.card?.name ?? b.slug), "en")
+    safeDisplayText(a.card?.name ?? a.slug).localeCompare(safeDisplayText(b.card?.name ?? b.slug), "en")
   );
   return `${llmsTxt.trimEnd()}
 

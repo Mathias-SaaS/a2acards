@@ -104,7 +104,7 @@ function schemeHeader(raw) {
       ? { location: raw.in, name: raw.name }
       : null;
   if (apiKey) {
-    return String(apiKey.location).toLowerCase() === "header" &&
+    return typeof apiKey.location === "string" && apiKey.location.toLowerCase() === "header" &&
       typeof apiKey.name === "string" &&
       HEADER_NAME_RE.test(apiKey.name)
       ? { name: apiKey.name, prefix: "", envVar: "A2A_API_KEY" }

@@ -1,4 +1,5 @@
 import { CORE_PROTOCOL_BINDINGS } from "../src/lib/a2a-validator.js";
+import { safeDisplayText } from "../src/lib/publisher-data.js";
 
 export const CATEGORY_SLUGS = {
   "Coding & Dev": "coding-dev",
@@ -11,7 +12,7 @@ export const CATEGORY_SLUGS = {
 
 const countFormat = new Intl.NumberFormat("en-US");
 export function escapeHtml(value) {
-  return String(value ?? "")
+  return safeDisplayText(value)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")

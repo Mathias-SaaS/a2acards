@@ -55,12 +55,27 @@ function assetLoader(env) {
 async function readJsonBody(request) {
   const declared = Number(request.headers.get("content-length"));
   if (declared > MAX_BODY_BYTES) throw new A2AError("invalidRequest", "The request body is larger than 64 KiB.");
-  const text = await request.text();
-  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
-    throw new A2AError("invalidRequest", "The request body is larger than 64 KiB.");
+  const reader = request.body?.getReader();
+  const bytes = new Uint8Array(MAX_BODY_BYTES);
+  let size = 0;
+  if (reader) {
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value.byteLength > MAX_BODY_BYTES - size) {
+          await reader.cancel().catch(() => {});
+          throw new A2AError("invalidRequest", "The request body is larger than 64 KiB.");
+        }
+        bytes.set(value, size);
+        size += value.byteLength;
+      }
+    } finally {
+      reader.releaseLock();
+    }
   }
   try {
-    return JSON.parse(text);
+    return JSON.parse(new TextDecoder().decode(bytes.subarray(0, size)));
   } catch {
     throw new A2AError("parse", "The request body is not valid JSON.");
   }

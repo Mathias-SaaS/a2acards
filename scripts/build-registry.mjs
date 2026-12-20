@@ -6,6 +6,7 @@ import { normalizeHistory, summarizeUptime } from "../src/lib/uptime.js";
 import { renderHome } from "./render-home.mjs";
 import { mergeRegistryEntries } from "./registry-entries.mjs";
 import { summarizeDeclaredBindings, summarizeDiscovery } from "./stats-report.mjs";
+import { publisherSkills, safeDisplayText } from "../src/lib/publisher-data.js";
 
 const rootDir = path.resolve(import.meta.dirname, "..");
 const cardsDir = path.join(rootDir, "registry", "cards");
@@ -28,7 +29,7 @@ for (const dir of [publicCardsDir, publicBadgesDir]) {
 }
 
 function escapeXml(str) {
-  return String(str)
+  return safeDisplayText(str)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -131,7 +132,7 @@ const summaryEntries = entries.map((entry) => {
   const isMcpOnly = Boolean(entry.mcpUrl);
   const interfaces = isMcpOnly ? [] : extractInterfaces(card);
   const bindings = Array.from(new Set(interfaces.map((i) => i.protocolBinding)));
-  const skills = Array.isArray(card.skills) ? card.skills : [];
+  const skills = publisherSkills(card);
   const tags = Array.from(
     new Set(
       skills.flatMap((s) => (Array.isArray(s?.tags) ? s.tags.filter((t) => typeof t === "string" && t.trim()) : []))
@@ -168,11 +169,11 @@ const summaryEntries = entries.map((entry) => {
 
   return {
     slug: entry.slug,
-    name: card.name,
-    description: String(card.description || "").slice(0, 260),
-    version: card.version || "1.0.0",
+    name: safeDisplayText(card.name),
+    description: safeDisplayText(card.description).slice(0, 260),
+    version: typeof card.version === "string" && card.version.trim() ? card.version : "1.0.0",
     organization:
-      card.provider?.organization ||
+      (typeof card.provider?.organization === "string" && card.provider.organization.trim()) ||
       (() => {
         try {
           return new URL(entry.cardUrl).hostname.replace(/^www\./, "");
