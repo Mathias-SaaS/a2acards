@@ -4,146 +4,547 @@
     "email": "partners@a2acards.com",
     "portfolioHubUrl": "https://apps.a2acards.com/",
     "a2aSiteUrl": "https://a2acards.com/",
-    "tagline": "Fixed-price native iOS apps, high-converting product sites, ASO packs, and business automation built by the team behind 22 live App Store apps."
+    "apiEndpoint": "/api/studio-inquiry",
+    "consentText": "I agree that A2A App Studio may store and use these submitted details solely to review scope and email me a fixed-price confirmation within 24 hours. No marketing list, no payment collected here.",
+    "tagline": "AI-native fixed-scope iOS, ASO, and SEO/GEO services executed by our automated production pipeline and reviewed line-by-line by a senior engineer behind 22 live App Store apps."
   },
   "metrics": [
     {
       "value": "22",
-      "label": "Live iOS Apps on App Store"
+      "label": "Live iOS Apps on Apple App Store"
     },
     {
-      "value": "22+",
-      "label": "Product & SEO Sites Deployed"
+      "value": "From $35",
+      "label": "Fixed-Scope Packages (No Upfront Checkout)"
     },
     {
-      "value": "7 Days",
-      "label": "Standard iOS MVP Delivery"
+      "value": "24h",
+      "label": "Email Scope & Payment Confirmation"
     },
     {
       "value": "100%",
-      "label": "Fixed Price & Code Ownership"
+      "label": "Machine-Verifiable Acceptance Specs"
+    }
+  ],
+  "transparencyPillars": [
+    {
+      "kicker": "Execution Model",
+      "title": "AI Pipeline Execution + Senior Engineer Sign-Off",
+      "desc": "Every screenshot bundle, ASO matrix, landing page, and SwiftUI utility is accelerated by our repeatable AI production pipeline and reviewed end-to-end by a 20-year software engineer before delivery."
+    },
+    {
+      "kicker": "Objective QA",
+      "title": "Machine-Verifiable Acceptance Checklists",
+      "desc": "Each service ships with concrete automated checks — exact Apple pixel dimensions, zero duplicate ASO keywords, zero mobile layout overflow, Lighthouse thresholds, or clean xcodebuild and unit tests."
+    },
+    {
+      "kicker": "Zero Hype · Zero Upfront Checkout",
+      "title": "Honest Boundaries & 24-Hour Confirmation",
+      "desc": "Submit a structured brief first with zero payment on this page. We confirm scope and payment method by email within 24 hours. We never promise guaranteed App Store rankings, downloads, or search traffic."
     }
   ],
   "services": [
     {
-      "id": "ios-mvp",
-      "badge": "Most Popular",
-      "name": "7-Day Native iOS Utility App",
-      "price": "From US$1,500",
-      "priceRange": "US$1,500 – US$3,500",
-      "turnaround": "7 business days",
-      "revisions": "2 revision rounds",
-      "idealFor": "Founders, trade businesses, and SaaS teams shipping a focused iOS tool fast",
-      "summary": "A complete native SwiftUI iPhone utility app engineered offline-first, wired with StoreKit 2 monetization, and prepared for App Store Connect review.",
-      "deliverables": [
-        "Native SwiftUI + Swift codebase (3–5 core workflows, offline local storage)",
-        "PDF/CSV report export, camera/photo capture, or domain calculator logic",
-        "StoreKit 2 paywall & purchase restoration flow ready for monetization",
-        "App icon, 5 App Store screenshots, privacy policy page, and TestFlight build",
-        "Full Git repository handoff and App Store submission package"
+      "id": "app-store-screenshots",
+      "shortTab": "1. Screenshots & Video",
+      "badge": "Fastest Start · Visual Pack",
+      "name": "App Store Screenshots & Preview Video",
+      "price": "From US$35",
+      "startingPriceUsd": 35,
+      "turnaround": "2–5 business days",
+      "revisions": "2–3 revision rounds",
+      "idealFor": "Indie iOS developers and studios needing crisp, upload-ready App Store visuals and preview videos without agency overhead",
+      "summary": "High-contrast iPhone 6.9\" & 6.5\" App Store screenshots and 15–30s vertical App Preview videos built for 2-second clarity and direct App Store Connect upload.",
+      "tiers": [
+        {
+          "id": "starter",
+          "label": "Starter · 5 Core Shots",
+          "priceUsd": 35,
+          "priceDisplay": "US$35",
+          "turnaround": "2 business days",
+          "revisions": "2 revisions",
+          "scope": "5 upload-ready PNG screenshots (iPhone 6.9\" + 6.5\", 1 locale) with clean device frames and benefit-first headlines."
+        },
+        {
+          "id": "standard",
+          "label": "Standard · 8 Shots + Video",
+          "priceUsd": 95,
+          "priceDisplay": "US$95",
+          "turnaround": "3 business days",
+          "revisions": "2 revisions",
+          "scope": "8 screenshots (or 5 core + 3 first-shot variants) plus a 15–30s vertical iOS App Preview video with silent-friendly captions."
+        },
+        {
+          "id": "multi-locale",
+          "label": "Multi-Locale · 10 Shots + 4 Locales",
+          "priceUsd": 195,
+          "priceDisplay": "US$195",
+          "turnaround": "5 business days",
+          "revisions": "3 revisions",
+          "scope": "10 screenshots + 30s App Preview video + localized screenshot sets for 3 extra storefronts (4 locales total)."
+        }
       ],
-      "exclusions": "Apple Developer Program fee ($99/yr), custom multi-tenant backend servers, or real-time social chat (quoted separately).",
-      "ctaSubject": "Inquiry: 7-Day Native iOS Utility App ($1,500+)"
+      "deliverables": [
+        "Upload-ready sRGB PNG screenshots formatted for Apple App Store Connect iPhone 6.9\" and 6.5\" slots",
+        "Crisp device frames, clean status bars, and logical 1-to-5 (or 1-to-10) visual story hierarchy",
+        "Standard & Multi-Locale: 15–30s vertical iOS App Preview video (H.264 MP4/MOV) formatted to Apple specs",
+        "Multi-Locale: natural regional phrasing across 4 storefronts organized into ready-to-upload folders",
+        "Zero Apple ID login required — drag-and-drop asset bundle delivered directly to you"
+      ],
+      "acceptanceChecklist": [
+        {
+          "metric": "Pixel Spec",
+          "check": "Exact iPhone 6.9\" (1320×2868 or 1290×2796 px) and 6.5\" (1242×2688 or 1284×2778 px) PNG headers verified programmatically"
+        },
+        {
+          "metric": "Count & Format",
+          "check": "Exact 5 / 8 / 10 non-alpha sRGB PNG files per locale, sequentially numbered 01–10"
+        },
+        {
+          "metric": "Layout Integrity",
+          "check": "0 clipped headlines, 0 text overlaps, and safe-margin bounding-box checks passed on every frame"
+        },
+        {
+          "metric": "Video Spec",
+          "check": "Standard/Multi-Locale MP4/MOV verified at 15.0–30.0s duration, 30 fps, H.264 codec, vertical portrait resolution, < 500 MB"
+        },
+        {
+          "metric": "Locale QA",
+          "check": "0 untranslated placeholder strings across every requested storefront folder"
+        }
+      ],
+      "executionNote": "Executed by our AI visual rendering pipeline + final typography, visual hierarchy, and App Store spec review by a senior iOS engineer. Clear visuals improve first-impression clarity, but we never promise guaranteed rankings, installs, or revenue growth.",
+      "exclusions": "iPad 13\" adaptation (+US$35 add-on), custom 3D illustrations, or Apple Search Ads management.",
+      "form": {
+        "urlLabel": "Live App Store URL or Pre-Launch App Name *",
+        "urlPlaceholder": "https://apps.apple.com/us/app/... or pre-launch app name",
+        "urlRequired": true,
+        "marketPlaceholder": "e.g., US (en-US) — or US, UK, JP, DE for Multi-Locale",
+        "assetsPlaceholder": "Google Drive / Dropbox / Figma link to raw UI captures, app icon, or screen recordings (optional)",
+        "briefPlaceholder": "List your top 3–5 core features to highlight first, brand colors if any, and any must-show workflows.",
+        "extraFields": [
+          {
+            "name": "visual_style",
+            "label": "Preferred Visual Direction",
+            "type": "select",
+            "options": [
+              "Match existing app brand colors",
+              "Clean light editorial (high contrast)",
+              "Dark studio / technical showcase",
+              "Open to studio recommendation"
+            ]
+          },
+          {
+            "name": "preview_video_source",
+            "label": "Screen Recordings (for Standard / Multi-Locale Video)",
+            "type": "select",
+            "options": [
+              "Starter tier — screenshots only (no video)",
+              "I can share 1–3 raw iPhone screen recordings",
+              "Need short recording checklist first"
+            ]
+          },
+          {
+            "name": "extra_locales",
+            "label": "Extra Storefronts / Notes (optional)",
+            "type": "text",
+            "placeholder": "e.g., en-GB, ja, de-DE, zh-Hant — or iPad 13\" add-on"
+          }
+        ]
+      }
     },
     {
-      "id": "landing-seo",
-      "badge": "Fast Turnaround",
-      "name": "High-Converting Landing Page + SEO & GEO",
-      "price": "From US$500",
-      "priceRange": "US$500 – US$1,200",
-      "turnaround": "3–4 business days",
-      "revisions": "2 revision rounds",
-      "idealFor": "App launches, B2B tools, local services, and SaaS products needing organic traffic",
-      "summary": "A fast, edge-deployed product landing page engineered for conversion, Google technical SEO, and AI search discoverability.",
-      "deliverables": [
-        "Responsive commercial UI (Hero, proof band, feature breakdown, pricing, FAQ, CTA)",
-        "Technical SEO: semantic HTML, Open Graph tags, sitemap.xml, JSON-LD structured data",
-        "AI search readiness: clean Markdown summary and llms.txt discovery file",
-        "Optional interactive calculator or lead-capture form wired to your endpoint",
-        "Zero-cost Cloudflare Pages/Workers or Vercel deployment + 95+ Lighthouse targets"
+      "id": "aso-audit",
+      "shortTab": "2. ASO Diagnostic",
+      "badge": "48h Turnaround · Audit",
+      "name": "App Store Listing & ASO Diagnostic",
+      "price": "From US$35",
+      "startingPriceUsd": 35,
+      "turnaround": "2–4 business days",
+      "revisions": "1–2 revision rounds",
+      "idealFor": "Live or pre-launch iOS apps losing impressions to wasted metadata slots, unclear first screenshots, or weak paywall positioning",
+      "summary": "A practical, character-verified App Store metadata, keyword, visual, and paywall diagnostic grounded in shipping and localizing 22 live iOS apps.",
+      "tiers": [
+        {
+          "id": "starter",
+          "label": "Starter · 1-Market Audit",
+          "priceUsd": 35,
+          "priceDisplay": "US$35",
+          "turnaround": "2 business days",
+          "revisions": "1 revision",
+          "scope": "1-market listing diagnostic PDF + character-verified copy-paste Title, Subtitle, 100-char Keywords, and top 3 visual/paywall fixes."
+        },
+        {
+          "id": "standard",
+          "label": "Full Listing + Paywall",
+          "priceUsd": 95,
+          "priceDisplay": "US$95",
+          "turnaround": "3 business days",
+          "revisions": "2 revisions",
+          "scope": "25–40 keyword matrix, full description & promo rewrite, 3–5 competitor teardowns, 5-shot copy brief, and paywall anchor review."
+        },
+        {
+          "id": "multi-locale",
+          "label": "4-Locale ASO + 5 Shots",
+          "priceUsd": 195,
+          "priceDisplay": "US$195",
+          "turnaround": "4 business days",
+          "revisions": "2 revisions",
+          "scope": "Localized ASO metadata for up to 4 storefronts + competitor map + paywall audit + 5 upload-ready 6.9\"/6.5\" screenshots."
+        }
       ],
-      "exclusions": "Paid stock photography licenses, custom brand identity workshops, or multi-language copy translation beyond English (available as add-on).",
-      "ctaSubject": "Inquiry: High-Converting Landing Page + SEO ($500+)"
+      "deliverables": [
+        "Structured PDF diagnostic report flagging wasted metadata characters, icon/first-3-shot clarity gaps, and paywall friction",
+        "Copy-paste App Store Connect sheet (Title, Subtitle, 100-char Keywords, Promotional Text, and Description)",
+        "Full & 4-Locale: 25–40 search-intent keyword matrix, 3–5 competitor teardowns, and 5-screenshot headline wireframes",
+        "4-Locale tier: natural localization across up to 4 storefronts plus 5 upload-ready primary-locale PNG screenshots",
+        "Zero App Store Connect account access required"
+      ],
+      "acceptanceChecklist": [
+        {
+          "metric": "Apple Char Quotas",
+          "check": "Automated character check: Title ≤ 30, Subtitle ≤ 30, Keywords ≤ 100 (comma-separated, no spaces), Promo ≤ 170, Description ≤ 4,000"
+        },
+        {
+          "metric": "Zero Duplicates",
+          "check": "0 words repeated across Title, Subtitle, Primary Category, and 100-char Keyword field"
+        },
+        {
+          "metric": "File Bundle",
+          "check": "1 structured PDF diagnostic report + 1 UTF-8 copy-paste CSV/Markdown sheet with exact character counts per field"
+        },
+        {
+          "metric": "Coverage Depth",
+          "check": "Full+ tiers verified to contain ≥ 25 distinct search-intent keywords and ≥ 3 named App Store competitors"
+        },
+        {
+          "metric": "Compliance",
+          "check": "0 competitor trademark stuffing in keyword fields and 0 fabricated ranking/download promises"
+        }
+      ],
+      "executionNote": "Executed by our AI keyword & listing analysis pipeline + final audit by a senior iOS engineer maintaining 22 multi-locale App Store listings. ASO removes metadata waste and sharpens relevance, but rankings and downloads depend on Apple's algorithm and market factors — never guaranteed.",
+      "exclusions": "App Store Connect account login management, paid Apple Search Ads media management, or fake reviews/ratings.",
+      "form": {
+        "urlLabel": "Live Apple App Store URL (or Pre-Launch App Name) *",
+        "urlPlaceholder": "https://apps.apple.com/us/app/... or pre-launch app summary",
+        "urlRequired": true,
+        "marketPlaceholder": "e.g., US English — or list up to 4 storefronts for Multi-Locale",
+        "assetsPlaceholder": "Optional link to paywall screenshots, current 100-char keyword list, or TestFlight summary",
+        "briefPlaceholder": "Share your current 100-char keywords (if live), main user problem, and what bottleneck you want diagnosed (low impressions, weak store conversion, or paywall friction).",
+        "extraFields": [
+          {
+            "name": "monetization_model",
+            "label": "Current Monetization Model",
+            "type": "select",
+            "options": [
+              "Freemium + Subscription / IAP paywall",
+              "One-time paid app or lifetime unlock",
+              "Free / Ad-supported",
+              "Pre-launch — undecided"
+            ]
+          },
+          {
+            "name": "competitors",
+            "label": "2–3 Competitor App Names or Links (optional)",
+            "type": "text",
+            "placeholder": "e.g., Competitor A, Competitor B"
+          },
+          {
+            "name": "current_bottleneck",
+            "label": "Primary Diagnostic Focus",
+            "type": "select",
+            "options": [
+              "Low search impressions / keyword indexing",
+              "Low App Store page conversion (visuals & copy)",
+              "Paywall clarity & tier naming",
+              "Full pre-launch listing setup"
+            ]
+          }
+        ]
+      }
     },
     {
-      "id": "aso-pack",
-      "badge": "Conversion Lift",
-      "name": "App Store Optimization (ASO) & Paywall Pack",
-      "price": "From US$300",
-      "priceRange": "US$300 – US$650",
-      "turnaround": "2–3 business days",
-      "revisions": "2 revision rounds",
-      "idealFor": "Live iOS apps with low impressions, weak store conversion, or underperforming paywalls",
-      "summary": "A practical App Store metadata, visual screenshot, and paywall teardown grounded in real App Store Connect and search keyword data.",
-      "deliverables": [
-        "Keyword research matrix + rewritten Title, Subtitle, 100-char Keyword field, and Description",
-        "5 redesigned 6.7-inch / 6.9-inch iPhone App Store screenshot templates with clear value headlines",
-        "Paywall hierarchy & pricing tear-down with concrete copy and layout recommendations",
-        "1-locale optimization included (additional languages US$80 per storefront)",
-        "Ready-to-upload App Store Connect checklist"
+      "id": "landing-seo-geo",
+      "shortTab": "3. Landing + SEO/GEO",
+      "badge": "High-Speed Web · GEO Ready",
+      "name": "Product Landing Page + Technical SEO & GEO",
+      "price": "From US$145",
+      "startingPriceUsd": 145,
+      "turnaround": "3–6 business days",
+      "revisions": "2–3 revision rounds",
+      "idealFor": "iOS apps, SaaS launches, and independent tools needing a fast custom-coded landing page discoverable by Google and AI search engines",
+      "summary": "Editorial, dependency-light HTML/CSS/JS product landing pages engineered with JSON-LD schema, sitemap, and llms.txt — deployed on free-tier edge hosting with 100% source ownership.",
+      "tiers": [
+        {
+          "id": "starter",
+          "label": "Starter · 1-Page Landing",
+          "priceUsd": 145,
+          "priceDisplay": "US$145",
+          "turnaround": "3 business days",
+          "revisions": "2 revisions",
+          "scope": "1 responsive commercial landing page (hero, proof, features, pricing/CTA, FAQ) + on-page SEO + clean static source ZIP."
+        },
+        {
+          "id": "standard",
+          "label": "SEO & GEO Pack",
+          "priceUsd": 345,
+          "priceDisplay": "US$345",
+          "turnaround": "4 business days",
+          "revisions": "2 revisions",
+          "scope": "Full landing page + JSON-LD schema, sitemap.xml, robots.txt, llms.txt AI discovery file, lead form wiring, and edge deploy guide."
+        },
+        {
+          "id": "premium",
+          "label": "Multi-Page + Interactive",
+          "priceUsd": 645,
+          "priceDisplay": "US$645",
+          "turnaround": "6 business days",
+          "revisions": "3 revisions",
+          "scope": "Up to 4 pages (home, pricing/comparison, privacy/support, plus 1 interactive web calculator or structured intake form) + full SEO/GEO."
+        }
       ],
-      "exclusions": "Paid Apple Ads media spend management or guaranteed ranking positions.",
-      "ctaSubject": "Inquiry: App Store Optimization & Paywall Pack ($300+)"
+      "deliverables": [
+        "Custom-coded responsive HTML5/CSS3/JS site with zero monthly page-builder subscriptions and 100% clean source handoff",
+        "Complete technical SEO setup: canonical tags, Open Graph & Twitter cards, sitemap.xml, robots.txt, and JSON-LD structured data",
+        "GEO / AI Search readiness: clear entity copy structure plus /llms.txt machine-readable summary (SEO & GEO / Multi-Page tiers)",
+        "Optional waitlist/inquiry form wiring or interactive utility calculator (Multi-Page tier)",
+        "Deployment-ready build for free-tier Cloudflare Pages/Workers, Vercel, or Netlify"
+      ],
+      "acceptanceChecklist": [
+        {
+          "metric": "Lighthouse Scores",
+          "check": "Mobile & Desktop Performance ≥ 90 (target 95+), SEO ≥ 95, Accessibility ≥ 90, Best Practices ≥ 95"
+        },
+        {
+          "metric": "Zero Overflow",
+          "check": "Automated viewport check: scrollWidth ≤ innerWidth at 1440×900 desktop and 390×844 mobile"
+        },
+        {
+          "metric": "Asset & Console QA",
+          "check": "HTTP 200 on all routes/CSS/images, 0 uncaught JS console errors, naturalWidth > 0 on 100% of images"
+        },
+        {
+          "metric": "SEO / GEO Files",
+          "check": "Valid JSON-LD schema parses cleanly, canonical URL matches target domain, plus valid sitemap.xml, robots.txt, and llms.txt (SEO & GEO+)"
+        },
+        {
+          "metric": "Clean Source",
+          "check": "Self-contained static ZIP/Git bundle with zero paid CMS dependencies or broken relative links"
+        }
+      ],
+      "executionNote": "Built by our AI web engineering pipeline + final design, code, and QA review by a senior engineer (operator of a2acards.com's 445+ page static SEO directory & 22 product sites). Technical SEO establishes crawlability and speed, but search rankings and traffic depend on authority and competition — never guaranteed.",
+      "exclusions": "Domain registration or paid hosting fees, paid stock photo licenses, or multi-language translation beyond English (available as add-on).",
+      "form": {
+        "urlLabel": "Product / App URL or Target Domain (optional)",
+        "urlPlaceholder": "https://yourproduct.com or App Store link",
+        "urlRequired": false,
+        "marketPlaceholder": "e.g., US / Global English, Australia (en-AU), UK (en-GB)",
+        "assetsPlaceholder": "Link to logo, app screenshots, brand colors, or rough copy doc (optional)",
+        "briefPlaceholder": "Describe what your product does, who buys it, your top 3–5 value points, and any extra pages or calculator logic needed.",
+        "extraFields": [
+          {
+            "name": "primary_cta",
+            "label": "Primary Conversion Goal",
+            "type": "select",
+            "options": [
+              "App Store download CTA",
+              "Waitlist / email inquiry form",
+              "Direct checkout / external payment link",
+              "Interactive calculator + product showcase"
+            ]
+          },
+          {
+            "name": "hosting_target",
+            "label": "Preferred Hosting Target",
+            "type": "select",
+            "options": [
+              "Cloudflare Pages / Workers (free tier)",
+              "Vercel / Netlify",
+              "GitHub Pages",
+              "Static HTML/CSS/JS ZIP only"
+            ]
+          },
+          {
+            "name": "existing_copy_status",
+            "label": "Copy & Screenshots Readiness",
+            "type": "select",
+            "options": [
+              "I have product screenshots & rough bullet points",
+              "Pull product context from my live App Store link",
+              "I have final approved copy ready to paste"
+            ]
+          }
+        ]
+      }
     },
     {
-      "id": "automation",
-      "badge": "Time Saver",
-      "name": "Small Business Workflow & Data Automation",
-      "price": "From US$400",
-      "priceRange": "US$400 – US$1,200",
-      "turnaround": "3–5 business days",
-      "revisions": "2 revision rounds",
-      "idealFor": "Operators eliminating repetitive reporting, scraping, CRM updates, or API glue work",
-      "summary": "Reliable, documented Python, Node.js, Apps Script, or Cloudflare Worker automations that run on schedule without brittle no-code bloat.",
-      "deliverables": [
-        "Production script or lightweight web service (Python, TypeScript/Node, or Google Apps Script)",
-        "API integrations (Shopify, Google Sheets, Notion, Slack, email digests, MCP/webhooks)",
-        "Automated deduplication, retry handling, structured CSV/Excel/PDF/JSON output",
-        "Unit tests + one-command local or scheduled cloud deployment guide",
-        "7-day post-delivery bugfix warranty included"
+      "id": "ios-utility-app",
+      "shortTab": "4. Native iOS Utility",
+      "badge": "Flagship · 7-Day Build",
+      "name": "Native iOS Utility App (7-Day Fixed Scope)",
+      "price": "From US$1,200",
+      "startingPriceUsd": 1200,
+      "turnaround": "7–14 business days",
+      "revisions": "2–3 revision rounds",
+      "idealFor": "Founders, field-service operators, and SaaS teams shipping a focused offline-first native SwiftUI iPhone utility fast",
+      "summary": "A clean, offline-first native SwiftUI iPhone utility built on battle-tested local storage, PDF export, and StoreKit 2 modules — with full Xcode Git repository handoff.",
+      "tiers": [
+        {
+          "id": "starter",
+          "label": "Starter · 3-Workflow Utility",
+          "priceUsd": 1200,
+          "priceDisplay": "US$1,200",
+          "turnaround": "7 business days",
+          "revisions": "2 revisions",
+          "scope": "Native SwiftUI iPhone utility with 3 core offline workflows, local persistence, automated unit tests, and TestFlight build."
+        },
+        {
+          "id": "standard",
+          "label": "Standard · Export + StoreKit 2",
+          "priceUsd": 2200,
+          "priceDisplay": "US$2,200",
+          "turnaround": "10 business days",
+          "revisions": "2 revisions",
+          "scope": "4–5 workflows, PDF/CSV report export or photo capture, StoreKit 2 paywall + restore flow, 5 store screenshots, and submission kit."
+        },
+        {
+          "id": "bundle",
+          "label": "Launch Bundle · App + Site + ASO",
+          "priceUsd": 3200,
+          "priceDisplay": "US$3,200",
+          "turnaround": "14 business days",
+          "revisions": "3 revisions",
+          "scope": "Full Standard iOS utility app + companion SEO/GEO product landing page + 1-market App Store ASO pack."
+        }
       ],
-      "exclusions": "Bypassing logins, CAPTCHAs, or platform terms of service; ongoing 24/7 SRE hosting.",
-      "ctaSubject": "Inquiry: Small Business Workflow Automation ($400+)"
+      "deliverables": [
+        "Native SwiftUI + Swift Xcode project engineered offline-first with zero recurring backend server bills",
+        "Focused domain logic: field checklists, photo/camera evidence, calculators, or branded PDF/CSV export (Standard+)",
+        "StoreKit 2 paywall, restore purchases flow, PrivacyInfo.xcprivacy manifest, and TestFlight build",
+        "Standard+: App icon, 5 App Store screenshots, privacy policy page, and App Store Connect submission package",
+        "Complete Git repository transfer upon final acceptance"
+      ],
+      "acceptanceChecklist": [
+        {
+          "metric": "Clean Build",
+          "check": "xcodebuild archive compiles cleanly with 0 build errors targeting iOS 17+ on current Xcode SDK"
+        },
+        {
+          "metric": "Unit Tests",
+          "check": "100% pass rate on automated Swift unit tests covering core domain calculations, persistence, and export formatting"
+        },
+        {
+          "metric": "Cold-Launch Smoke",
+          "check": "iPhone simulator cold launch and walkthrough across all agreed core screens completes with 0 crashes"
+        },
+        {
+          "metric": "Offline & Export",
+          "check": "Core workflows verified with network disabled; generated PDF/CSV (Standard+) passes non-empty file and page validation"
+        },
+        {
+          "metric": "Submission Kit",
+          "check": "1024×1024 non-alpha app icon, PrivacyInfo.xcprivacy manifest, and clean Git repository verified before handoff"
+        }
+      ],
+      "executionNote": "Built by our AI SwiftUI engineering pipeline + architecture, code, and device-level final review by a senior iOS engineer behind 22 live App Store apps. We engineer to Apple HIG and Review Guidelines, but final App Store approval is Apple's sole decision and we never promise guaranteed downloads or revenue.",
+      "exclusions": "Apple Developer Program fee (US$99/yr), custom multi-tenant cloud backends, real-time social chat, or third-party paid API fees.",
+      "form": {
+        "urlLabel": "Reference App, Existing Repo, or Website URL (optional)",
+        "urlPlaceholder": "https://... (optional competitor or reference link)",
+        "urlRequired": false,
+        "marketPlaceholder": "e.g., US / Canada (en-US), Australia (en-AU), UK (en-GB)",
+        "assetsPlaceholder": "Link to wireframe sketch, sample PDF report, CSV spec, or brand logo (optional)",
+        "briefPlaceholder": "Describe the user workflow from open to export, any formulas or checklist items, and your desired TestFlight milestone date.",
+        "extraFields": [
+          {
+            "name": "core_workflows",
+            "label": "Core Offline Workflows (3–5 screens) *",
+            "type": "text",
+            "required": true,
+            "placeholder": "e.g., 1) New job form, 2) Photo checklist, 3) Branded PDF export & history"
+          },
+          {
+            "name": "native_features",
+            "label": "Required Native Capabilities",
+            "type": "select",
+            "options": [
+              "Checklist / Local Storage + Branded PDF Export",
+              "Domain Calculator + Saved History + CSV/PDF Export",
+              "Camera / Photo Evidence + Offline Report",
+              "Offline Utility + StoreKit 2 Paywall"
+            ]
+          },
+          {
+            "name": "apple_dev_account",
+            "label": "Apple Developer Account Status",
+            "type": "select",
+            "options": [
+              "I already have an active Apple Developer account",
+              "Planning to enroll before App Store submission",
+              "Internal / Xcode source handoff only for now"
+            ]
+          }
+        ]
+      }
     }
   ],
   "process": [
     {
       "step": "01",
-      "title": "Scope & Fixed Quote (24h)",
-      "desc": "Send your goal, references, or existing repo. Within 24 hours you receive a fixed price, exact deliverable checklist, and delivery date."
+      "title": "Submit Structured Brief",
+      "desc": "Pick your fixed-scope package and submit your app link, target market, assets, and deadline. Zero payment is collected on this page."
     },
     {
       "step": "02",
-      "title": "Build & Midpoint Preview",
-      "desc": "50% deposit kicks off engineering. At the midpoint you review a live preview URL or TestFlight build and send structured feedback."
+      "title": "24h Scope & Payment Reply",
+      "desc": "Within 24 hours we email you a written confirmation locking exact deliverables, the machine-verifiable acceptance checklist, delivery date, and payment method."
     },
     {
       "step": "03",
-      "title": "Revisions & QA Hardening",
-      "desc": "We apply your revision rounds, verify responsive layouts, automated tests, SEO metadata, or App Store compliance checks."
+      "title": "AI Pipeline + Engineer Review",
+      "desc": "Our AI production pipeline generates the initial build, assets, or audit, followed by thorough line-by-line review and polish by a senior iOS & web engineer."
     },
     {
       "step": "04",
-      "title": "Full Handoff & Ownership",
-      "desc": "Final 50% upon acceptance. You receive the complete Git repository, deployment config, and full intellectual property rights."
+      "title": "Automated QA & Full Handoff",
+      "desc": "We run every objective spec check, apply your included revision rounds, and transfer all upload-ready files or clean Git source repositories."
     }
   ],
+  "privacy": {
+    "collectedFields": [
+      "Contact name and reply email address",
+      "Selected service ID, package tier, target country/language, and optional deadline",
+      "Submitted App Store / product URL, asset links, project brief, and service-specific form answers",
+      "Consent confirmation hash, submission timestamp, and Cloudflare country code (plus a short-lived hashed IP rate-limit bucket retained for 10 minutes to prevent spam)"
+    ],
+    "purpose": "Submitted details are used solely to review your requested project scope, run feasibility checks, and reply by email within 24 hours with a fixed quote and payment options. We never add you to marketing newsletters and never sell or share your inquiry with third-party brokers.",
+    "storageAndDeletion": "Submissions are stored in A2A App Studio's private Cloudflare D1 inquiry database (appstudio-web-leads-prod) and forwarded via email notification to the studio owner for manual reply. To request export or deletion of any inquiry at any time, email partners@a2acards.com from the same address.",
+    "aiAndIpTerms": "All services are transparently executed using A2A App Studio's AI production pipeline with senior human engineer final review. Upon final payment, A2A App Studio transfers all transferable rights in human-authored code, layouts, and custom edits and waives any claim against your commercial use; pure AI-generated elements may carry jurisdiction-specific copyright limits (such as under US/Canadian copyright guidance). No service includes guaranteed App Store rankings, downloads, search positions, or revenue outcomes."
+  },
   "faqs": [
     {
-      "q": "How do you ship a native iOS app in 7 business days?",
-      "a": "We have built and shipped 22 production SwiftUI apps with reusable offline storage, PDF generation, photo capture, and StoreKit 2 modules. You get clean native Swift code tailored to your workflow instead of waiting weeks on boilerplate."
+      "q": "Why do you disclose AI pipeline execution + engineer final review?",
+      "a": "Because transparency builds trust and explains how we deliver fixed-scope work in 2–7 days starting at US$35 without agency bloat. Our automated AI workflows handle repeatable rendering, keyword deduplication, and scaffolding; a 20-year software engineer reviews every deliverable against the acceptance checklist before it reaches you."
     },
     {
-      "q": "Do I own the source code and App Store listing?",
-      "a": "Yes. Upon final payment, 100% of the source code, assets, and intellectual property transfer to you. For iOS apps, we deliver the full Xcode project and guide upload directly into your Apple Developer account."
+      "q": "Why is there no instant checkout button on this page?",
+      "a": "Charging before verifying your assets, app state, or exact scope causes misunderstandings and chargebacks. Submit your structured brief first with zero payment here — we review it and email you within 24 hours with a confirmed scope, delivery date, and payment method (direct Stripe invoice or escrow platform)."
     },
     {
-      "q": "How are payments and revisions handled?",
-      "a": "Every package is fixed-price with 50% due at kickoff and 50% on final delivery (or via Upwork/Contra escrow). Every package includes 2 structured revision rounds within the agreed scope."
+      "q": "What does 'machine-verifiable acceptance checklist' mean?",
+      "a": "Instead of subjective promises, each package includes objective checks that can be verified automatically — exact Apple PNG pixel dimensions, strict 30/30/100 character quotas with zero duplicate keywords, zero desktop/mobile layout overflow, Lighthouse score thresholds, or clean xcodebuild and Swift unit tests."
     },
     {
-      "q": "Can you combine packages, like an iOS app plus its launch site?",
-      "a": "Yes. Bundling the 7-Day iOS Utility App with a High-Converting Landing Page + ASO Pack reduces the combined total by US$200 and keeps screenshots, copy, and positioning consistent across web and App Store."
+      "q": "Do you guarantee App Store rankings, more downloads, or Google Page 1?",
+      "a": "No. Anyone guaranteeing rankings or install spikes is guessing. We guarantee clean, accurate, spec-verified assets, metadata, websites, and native code — external ranking algorithms, category competition, pricing, and ratings remain outside any studio's control."
+    },
+    {
+      "q": "Do I need to share my Apple ID or App Store Connect password?",
+      "a": "Never. For screenshots and ASO packs we deliver clearly labeled upload-ready PNGs, videos, and copy-paste sheets. For native iOS apps we deliver the full Xcode Git repository and guide upload into your own Apple Developer account."
+    },
+    {
+      "q": "Can I verify your real work before sending a brief?",
+      "a": "Yes. Every single app in the portfolio below is live on the Apple App Store today with clickable App Store links and live product microsites — zero fabricated client logos, zero fake reviews, and zero concept mockups."
     }
   ]
 }

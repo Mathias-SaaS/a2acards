@@ -133,11 +133,58 @@ test("production assets migrate the app studio and keep the registry discoverabl
   assert.equal(studioPage.status, 200, "/studio/");
   const studioHtml = await studioPage.text();
   assert.match(studioHtml, /<link rel="stylesheet" href="\/studio\/studio\.css"/);
+  assert.match(studioHtml, /<script src="\/studio\/studio\.js" defer><\/script>/);
   assert.match(studioHtml, /<link rel="canonical" href="https:\/\/a2acards\.com\/studio\/"/);
   assert.doesNotMatch(studioHtml, /noindex/i);
   assert.equal((await request("/studio/studio.css")).status, 200, "/studio/studio.css");
+  assert.equal((await request("/studio/studio.js")).status, 200, "/studio/studio.js");
+  const studioMd = await request("/studio.md");
+  assert.equal(studioMd.status, 200, "/studio.md");
+  assert.match(studioMd.headers.get("content-type") ?? "", /^text\/markdown\b/);
   assert.equal((await request("/studio/images/safemethod-icon.jpg")).status, 200, "/studio/images/safemethod-icon.jpg");
   assert.equal((await request("/studio/images/safemethod-shot-1.jpg")).status, 200, "/studio/images/safemethod-shot-1.jpg");
   assert.match(xml, /<loc>https:\/\/a2acards\.com\/studio\/<\/loc>/);
+
+  // Studio brief intake endpoint validates origin and persists to local ephemeral D1.
+  const badOriginRes = await request("/api/studio-inquiry", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: "https://evil.example" },
+    body: JSON.stringify({ service_id: "aso-audit" }),
+  });
+  assert.equal(badOriginRes.status, 403);
+
+  const localOrigin = new URL(origin).origin;
+  const localOriginRes = await request("/api/studio-inquiry", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: localOrigin },
+    body: JSON.stringify({ service_id: "aso-audit" }),
+  });
+  assert.equal(localOriginRes.status, 403);
+
+  const goodInquiry = await request("/api/studio-inquiry", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: "https://a2acards.com" },
+    body: JSON.stringify({
+      service_id: "aso-audit",
+      package_tier: "starter",
+      contact_name: "Prod Test",
+      reply_email: "prod-test@a2acards.invalid",
+      app_or_product_url: "https://apps.apple.com/us/app/safemethod-swms-rams-pdf/id6843145696",
+      target_market: "US (en-US)",
+      target_deadline: "2027-01-20",
+      assets_url: "",
+      project_brief: "Smoke test verifying structured brief submission and D1 persistence.",
+      company_website: "",
+      consent_text:
+        "I agree that A2A App Studio may store and use these submitted details solely to review scope and email me a fixed-price confirmation within 24 hours. No marketing list, no payment collected here.",
+      source_path: "/studio/",
+      details: { monetization_model: "One-time paid app or lifetime unlock" },
+    }),
+  });
+  assert.equal(goodInquiry.status, 200);
+  const inquiryJson = await goodInquiry.json();
+  assert.equal(inquiryJson.ok, true);
+  assert.match(inquiryJson.reference_code, /^STD-\d{8}-[A-F0-9]{6}$/);
+
   assert.equal((await request("/apps/missing/")).status, 404);
 });

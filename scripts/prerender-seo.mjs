@@ -12,7 +12,7 @@ import { SITE_FOOTER_LINKS, SITE_NAV } from "../src/lib/site-nav.js";
 import { GOOGLE_FONTS_URL } from "../src/lib/site-fonts.js";
 import { publisherSkills, safeDisplayText } from "../src/lib/publisher-data.js";
 import { renderHome } from "./render-home.mjs";
-import { renderStudioPage } from "./render-studio.mjs";
+import { renderStudioMarkdown, renderStudioPage } from "./render-studio.mjs";
 import { renderStatsContent } from "./stats-report.mjs";
 import {
   renderCardMarkdown,
@@ -1238,8 +1238,9 @@ function main() {
     sitemapUrls.push(`${SITE_ORIGIN}/validator/rules/${rule.id}/`);
   }
 
-  // Public portfolio & fixed-price services page
+  // Public AI-native fixed-price service store & portfolio page (+ GEO Markdown view)
   writePage("studio", renderStudioPage());
+  fs.writeFileSync(path.join(distDir, "studio.md"), renderStudioMarkdown(), "utf8");
   sitemapUrls.push(`${SITE_ORIGIN}/studio/`);
 
   writeSeoIndex({ distDir, manifestPath: path.join(generatedDir, "seo-index.json"), urls: sitemapUrls });
