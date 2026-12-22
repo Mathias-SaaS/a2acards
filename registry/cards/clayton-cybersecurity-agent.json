@@ -1,0 +1,148 @@
+{
+  "slug": "clayton-cybersecurity-agent",
+  "category": "Enterprise",
+  "status": "community",
+  "cardUrl": "https://claytoncyber.com/.well-known/agent-card.json",
+  "repoUrl": "https://github.com/claytoncybersecurity/claytoncyber-mcp",
+  "updatedAt": "2026-12-22",
+  "card": {
+    "name": "Clayton Cybersecurity Agent",
+    "description": "Front-door AI agent interface for Clayton Cybersecurity LLC (Miami, FL): full-stack managed IT (help desk, workstations, servers, phone systems), Enterprise OS owned software transitions, cybersecurity advisory, passive domain email security checks, CFAA-verified delegated client engagement intake, and 24\u00d77 emergency breach dispatch.",
+    "version": "1.0.0",
+    "schemaVersion": "1.0",
+    "provider": {
+      "organization": "Clayton Cybersecurity LLC",
+      "url": "https://claytoncyber.com"
+    },
+    "documentationUrl": "https://claytoncyber.com/.well-known/agent-skills/claytoncyber-site/SKILL.md",
+    "supportedInterfaces": [
+      {
+        "url": "https://claytoncyber.com/a2a/v1",
+        "protocolBinding": "JSONRPC",
+        "protocolVersion": "1.0"
+      }
+    ],
+    "defaultInputModes": [
+      "application/json",
+      "text/plain"
+    ],
+    "defaultOutputModes": [
+      "application/json",
+      "text/markdown"
+    ],
+    "capabilities": {
+      "streaming": false,
+      "pushNotifications": false,
+      "stateTransitionHistory": true,
+      "extensions": [
+        {
+          "uri": "https://sealkeeper.run/ext/seal/v1",
+          "description": "SealKeeper SEAL, Signed Evidence of Agent Legitimacy. GET params.url for the current SEAL, JWS compact, EdDSA, verify offline with the keys at https://sealkeeper.run/.well-known/seal.json",
+          "params": {
+            "url": "https://api.sealkeeper.run/v1/agents/gQmiVcJYVBrK8qam-gBfeAqSQjP8NMqwQz7wqi53QAE/seal"
+          }
+        }
+      ]
+    },
+    "authentication": {
+      "schemes": [
+        "none"
+      ],
+      "clientPortalUrl": "https://platform.claytoncyber.com/.well-known/agent-card.json"
+    },
+    "skills": [
+      {
+        "id": "cybersecurity-advisory",
+        "name": "Full-Stack IT, Owned Software, Cybersecurity & Private AI Advisory",
+        "description": "Search Clayton Cybersecurity capabilities across help desk, workstations, phone systems, Enterprise OS, custom software, cybersecurity, compliance, and SLAs.",
+        "tags": [
+          "cybersecurity",
+          "managed-it",
+          "help-desk",
+          "workstations",
+          "phone-systems",
+          "enterprise-os",
+          "custom-software",
+          "penetration-testing",
+          "compliance",
+          "ai-engineering"
+        ],
+        "inputModes": [
+          "text/plain",
+          "application/json"
+        ],
+        "outputModes": [
+          "text/markdown",
+          "application/json"
+        ],
+        "examples": [
+          "What managed cybersecurity and penetration testing services do you provide?"
+        ]
+      },
+      {
+        "id": "email-security-assessment",
+        "name": "Passive Domain Email & DMARC Security Check",
+        "description": "Run a passive DNS-over-HTTPS assessment of SPF, DMARC, MX, MTA-STS, and BIMI for any public domain.",
+        "tags": [
+          "dmarc",
+          "spf",
+          "email-security",
+          "bec",
+          "dns"
+        ],
+        "inputModes": [
+          "application/json"
+        ],
+        "outputModes": [
+          "application/json"
+        ],
+        "examples": [
+          "{\"action\":\"check_email_security\",\"domain\":\"example.com\"}"
+        ]
+      },
+      {
+        "id": "delegated-client-engagement",
+        "name": "Delegated Client Engagement & CFAA Proof-of-Authorization",
+        "description": "Submit a scoped work request on behalf of a client you manage, receive a cryptographic DNS TXT CFAA challenge, and track engagement status.",
+        "tags": [
+          "engagement",
+          "delegation",
+          "cfaa",
+          "kya",
+          "payments",
+          "procurement"
+        ],
+        "inputModes": [
+          "application/json"
+        ],
+        "outputModes": [
+          "application/json"
+        ],
+        "examples": [
+          "Submit a penetration test engagement for client Example Corp (example.com) with crypto 5% discount preference."
+        ]
+      },
+      {
+        "id": "emergency-breach-dispatch",
+        "name": "24\u00d77 Emergency Breach Dispatch ($1,950)",
+        "description": "Immediate incident-response dispatch protocol for active ransomware, BEC, or infrastructure outages.",
+        "tags": [
+          "incident-response",
+          "ransomware",
+          "emergency",
+          "24\u00d77"
+        ],
+        "inputModes": [
+          "text/plain",
+          "application/json"
+        ],
+        "outputModes": [
+          "application/json"
+        ],
+        "examples": [
+          "Our client has an active ransomware incident and needs immediate breach dispatch."
+        ]
+      }
+    ]
+  }
+}
